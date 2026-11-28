@@ -78,6 +78,7 @@ def capture(name, label=None):
         wait_label(label)
     deadline = time.monotonic() + 50
     time.sleep(2)
+    empty_edge = None
     while time.monotonic() < deadline:
         data = adb("exec-out", "screencap", "-p")
         with Image.open(BytesIO(data)) as frame:
@@ -91,11 +92,18 @@ def capture(name, label=None):
                     for a,b,c,d in ((.94,.35,.98,.55),(.55,.92,.72,.98)):
                         area = frame.crop((int(w*a),int(h*b),int(w*c),int(h*d))).convert("L")
                         if sum(area.histogram()[:3]) > area.width*area.height*.99:
-                            raise RuntimeError(f"Empty 3D viewport edge in {name} at {w}x{h}")
-                (OUT / (name + ".png")).write_bytes(data)
-                return
+                            # A moving car can pass a dark tunnel or night sky. Save the image
+                            # and allow the camera to move before declaring a persistent gutter.
+                            empty_edge = f"Empty viewport region {(a,b,c,d)} in {name} at {w}x{h}"
+                            (OUT / (name + "-edge.png")).write_bytes(data)
+                            break
+                    else:
+                        empty_edge = None
+                if empty_edge is None:
+                    (OUT / (name + ".png")).write_bytes(data)
+                    return
         time.sleep(1)
-    raise RuntimeError("No visible game scene in " + name)
+    raise RuntimeError(empty_edge or ("No visible game scene in " + name))
 
 if __name__ == "__main__":
     install()
