@@ -1,0 +1,16 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { CARS,TRACKS } from '../web/src/content.js';
+import { createTrack,crossed } from '../web/src/track.js';
+import { Race } from '../web/src/sim.js';
+import { makeCar,disposeObject } from '../web/src/models.js';
+test('20 distinct closed, long, elevated circuits with continuous seams',()=>{
+ const shapes=new Set();for(const theme of TRACKS){const t=createTrack(theme);assert.ok(t.length>2500);const a=t.sample(.01),b=t.sample(t.length-.01);assert.ok(a.p.distanceTo(b.p)<.04);assert.ok(a.t.dot(b.t)>.999);assert.ok(Math.max(...t.frames.map(f=>f.p.y))-Math.min(...t.frames.map(f=>f.p.y))>3);shapes.add(t.frames.filter((_,i)=>i%64===0).map(f=>f.p.x.toFixed(1)).join());for(const f of t.frames)assert.ok(Number.isFinite(f.p.x)&&Math.abs(f.t.length()-1)<.001);}assert.equal(shapes.size,20);
+});
+test('every car can finish every circuit with auto acceleration',()=>{for(const theme of TRACKS){const t=createTrack(theme);for(const car of CARS){const r=new Race(t,car);let steps=0;while(!r.finished&&steps++<15000)r.step(1/60,{});assert.ok(r.finished,`${car.id} ${theme.id}`);assert.ok(r.time>50&&r.time<200);assert.ok(r.jumps>0);}}});
+test('holding either steering control stays inside guardrails',()=>{for(const direction of [-1,1]){const t=createTrack(TRACKS[5]),r=new Race(t,CARS[0]);for(let i=0;i<6000;i++){r.step(1/60,{steer:direction,boost:true});assert.ok(Math.abs(r.lateral)<=t.theme.width/2-1.25+1e-6);assert.ok(r.charge>=0&&r.charge<=100);}}});
+test('boost depletion requires release; road pads refill and accelerate',()=>{const t=createTrack(TRACKS[0]),r=new Race(t,CARS[0]);r.s=500;r.charge=1;for(let i=0;i<20;i++)r.step(1/60,{boost:true});assert.ok(r.boostLocked);r.step(1/60,{boost:false});assert.equal(r.boostLocked,false);const p=t.pads[0];r.s=p.s-.1;r.lateral=p.lane;r.speed=30;r.charge=20;r.step(1/60,{});assert.equal(r.padHits,1);assert.ok(r.charge>40&&r.padTime>1);});
+test('wrong-way and invalid state recover automatically',()=>{const r=new Race(createTrack(TRACKS[0]),CARS[0]);r.heading=Math.PI;r.lateral=5;r.step(1/60,{});assert.equal(r.resets,1);assert.equal(r.heading,0);assert.equal(r.lateral,0);r.s=NaN;r.step(1/60,{});assert.ok(Number.isFinite(r.s));});
+test('jump lands safely in every gravity profile',()=>{for(const th of TRACKS){const t=createTrack(th),r=new Race(t,CARS[0]);r.s=t.jumps[0].s-.1;r.speed=30;r.step(1/60,{});assert.ok(r.jump>0);for(let i=0;i<300;i++)r.step(1/60,{});assert.equal(r.jump,0);assert.equal(r.jumpVelocity,0);}});
+test('distance crossing handles loop boundaries without duplicate events',()=>{assert.ok(crossed(99,101,100,1000));assert.equal(crossed(100,101,100,1000),false);assert.ok(crossed(999,1002,1,1000));});
+test('20 car models have valid geometry and distinct silhouettes',()=>{const signatures=new Set();for(const c of CARS){const car=makeCar(c);let vertices=0;car.traverse(m=>{if(!m.geometry)return;const p=m.geometry.attributes.position;vertices+=p.count;for(const n of p.array)assert.ok(Number.isFinite(n),`${c.id}: invalid vertex`);});assert.equal(car.userData.wheels.length,4);assert.ok(vertices<100000,`${c.id} exceeds budget: ${vertices}`);signatures.add(vertices);disposeObject(car);}assert.ok(signatures.size>=17,`${signatures.size} geometry variants`);});

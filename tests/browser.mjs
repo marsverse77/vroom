@@ -1,0 +1,27 @@
+import { chromium } from 'playwright';
+import { mkdir,writeFile } from 'node:fs/promises';
+import assert from 'node:assert/strict';
+const out=new URL('../test-results/',import.meta.url);await mkdir(out,{recursive:true});
+const browser=await chromium.launch({headless:true,args:["--use-gl=angle","--use-angle=metal","--enable-webgl","--ignore-gpu-blocklist"],...(process.platform==='darwin'?{executablePath:'/Applications/Google Chrome.app/Contents/MacOS/Google Chrome'}:{})});
+const errors=[],report={machine:process.platform,physicalAndroid:false,viewports:[],profiles:[],tracks:[]};
+const context=await browser.newContext({viewport:{width:1280,height:800},deviceScaleFactor:1});
+const page=await context.newPage();page.on('response',r=>{if(r.status()>=400)console.error('HTTP',r.status(),r.url());});page.on('pageerror',e=>{errors.push(e.message);console.error(e.message);});page.on('console',m=>{if(m.type()==='error'){errors.push(m.text());console.error(m.text());}});
+await page.goto(process.env.VROOM_URL||'http://127.0.0.1:5173/');
+async function shot(name){await page.screenshot({path:new URL(`${name}.png`,out).pathname});}
+async function visibleControls(){return page.locator('button').evaluateAll(bs=>bs.filter(b=>b.offsetWidth&&b.offsetHeight&&getComputedStyle(b).visibility!=='hidden').map(b=>{const r=b.getBoundingClientRect();return {text:b.getAttribute('aria-label')||b.textContent.trim(),x:r.x,y:r.y,w:r.width,h:r.height,inside:r.x>=-1&&r.y>=-1&&r.right<=innerWidth+1&&r.bottom<=innerHeight+1,scrollable:!!b.closest('.carousel,.track-browser,.track-detail')};}).filter(b=>!b.inside&&!b.scrollable));}
+for(const [w,h] of [[1280,800],[1024,600],[844,390],[390,844],[800,1280]]){
+ await page.setViewportSize({width:w,height:h});await page.reload();await page.getByRole('button',{name:'LET’S PLAY ➜',exact:true}).waitFor();await shot(`home-${w}x${h}`);assert.deepEqual(await visibleControls(),[],`Home clipping ${w}x${h}`);
+ await page.getByRole('button',{name:'LET’S PLAY ➜',exact:true}).click();await page.waitForTimeout(800);await shot(`garage-${w}x${h}`);assert.deepEqual(await visibleControls(),[],`Garage clipping ${w}x${h}`);
+ await page.getByRole('button',{name:'THAT’S MY BUDDY ➜',exact:true}).click();await page.getByRole('button',{name:'Ocean blue',exact:true}).click();assert.deepEqual(await visibleControls(),[],`Paint clipping ${w}x${h}`);await shot(`paint-${w}x${h}`);
+ await page.getByRole('button',{name:'LET’S ADVENTURE ➜',exact:true}).click();assert.equal(await page.locator('.track-card').count(),20);assert.deepEqual(await visibleControls(),[],`Tracks clipping ${w}x${h}`);await shot(`tracks-${w}x${h}`);
+ await page.getByRole('button',{name:'LET’S RACE ➜',exact:true}).click();await page.getByRole('button',{name:'Pause race',exact:true}).waitFor();await page.waitForTimeout(4000);await shot(`race-${w}x${h}`);assert.deepEqual(await visibleControls(),[],`Race clipping ${w}x${h}`);
+ await page.getByRole('button',{name:'Pause race',exact:true}).click();const t=await page.evaluate(()=>window.vroomDiagnostics().race.time);await page.waitForTimeout(250);assert.equal(await page.evaluate(()=>window.vroomDiagnostics().race.time),t);await page.getByRole('button',{name:'KEEP VROOMING ➜',exact:true}).click();
+ await page.evaluate(()=>window.vroomQA.finish());await page.getByText('ANOTHER ADVENTURE IN THE BOOKS').waitFor();await shot(`victory-${w}x${h}`);assert.deepEqual(await visibleControls(),[],`Victory clipping ${w}x${h}`);report.viewports.push({width:w,height:h,flow:'home → garage → paint → tracks → race → pause → resume → victory',passed:true});
+}
+await page.setViewportSize({width:1280,height:800});
+for(let i=0;i<20;i++){await page.evaluate(i=>{window.vroomQA.select(i,i);return window.vroomQA.start();},i);await page.waitForTimeout(400);await page.evaluate(()=>{const r=window.vroomQA.get().race;window.vroomQA.warp(r.track.length*.48);});await page.waitForTimeout(200);await shot(`circuit-${String(i+1).padStart(2,'0')}`);const d=await page.evaluate(()=>window.vroomDiagnostics());assert.ok(d.graphics.chunks<=8);report.tracks.push({index:i,track:d.track,drawCalls:d.graphics.drawCalls,triangles:d.graphics.triangles,chunks:d.graphics.chunks});}
+await page.evaluate(()=>{window.vroomQA.select(0,5);return window.vroomQA.start();});await page.waitForTimeout(3700);
+report.renderer=await page.evaluate(()=>{const gl=document.querySelector('canvas').getContext('webgl2'),ext=gl.getExtension('WEBGL_debug_renderer_info');return ext?gl.getParameter(ext.UNMASKED_RENDERER_WEBGL):'unavailable';});
+for(const preset of ['eco','auto','high']){await page.evaluate(p=>{const q=window.vroomQA;q.get().world.setQuality(p);q.resetSamples();},preset);await page.waitForTimeout(6500);const s=await page.evaluate(()=>window.vroomQA.samples());const ms=s.map(x=>x.frameMs).sort((a,b)=>a-b);report.profiles.push({preset,samples:s.length,meanFrameMs:ms.reduce((a,b)=>a+b,0)/ms.length,p95FrameMs:ms[Math.floor(ms.length*.95)],maxDrawCalls:Math.max(...s.map(x=>x.drawCalls)),maxTriangles:Math.max(...s.map(x=>x.triangles)),last:s.at(-1)});}
+await page.evaluate(()=>window.vroomQA.get().world.setAO(true));await page.waitForTimeout(1500);assert.equal(await page.evaluate(()=>window.vroomDiagnostics().graphics.ssao),true);await shot('optional-ssao');
+report.errors=errors;await writeFile(new URL('browser-report.json',out),JSON.stringify(report,null,2));await browser.close();assert.deepEqual(errors,[]);console.log(JSON.stringify(report,null,2));

@@ -1,7 +1,10 @@
-.gradle/
-build/
-app/build/
-local.properties
-*.iml
-.idea/
-captures/
+node_modules/
+dist/
+test-results/
+android/.gradle/
+android/local.properties
+android/**/build/
+android/app/src/main/assets/game/
+*.apk
+.DS_Store
+qa-dist/
