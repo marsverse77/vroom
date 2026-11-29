@@ -1,14 +1,10 @@
 /* The same raised, outlined toy-button language across racing and pop-ups. */
 .race-ui{--tile-edge:#0752a3;--tile-shadow:#083b79;--tile-shine:#b9f8ff;--tile-blue:linear-gradient(#36e3f5 0%,#11b6ee 48%,#098bdc 100%)}
-.race-ui .steer,.race-ui .race-top>.icon-button,.race-ui .spin-control{background:var(--tile-blue);border:3px solid var(--tile-edge);border-radius:15px;box-shadow:inset 0 3px 0 var(--tile-shine),inset 0 -6px 0 #0075bf,0 5px 0 var(--tile-shadow),0 6px 0 2px #c0faffb0;color:#fff;filter:drop-shadow(0 3px 2px #172f5355);transition:transform .08s,filter .08s;}
-.race-ui .steer{height:84px;width:88px;display:grid;place-items:center;transform:rotate(-3deg)}
-.race-ui .steer+ .steer{transform:rotate(3deg)}
+.race-ui .race-top>.icon-button,.race-ui .spin-control{background:var(--tile-blue);border:3px solid var(--tile-edge);border-radius:15px;box-shadow:inset 0 3px 0 var(--tile-shine),inset 0 -6px 0 #0075bf,0 5px 0 var(--tile-shadow),0 6px 0 2px #c0faffb0;color:#fff;filter:drop-shadow(0 3px 2px #172f5355);transition:transform .08s,filter .08s;}
 .control-icon{width:58px;height:58px;fill:#fffbe6;stroke:#0772ac;stroke-width:2;paint-order:stroke;filter:drop-shadow(0 3px 0 #0365a2);pointer-events:none}
 .race-ui .race-top>.icon-button{width:66px;height:66px;min-width:66px;padding:7px;transform:rotate(3deg)}
 .race-ui .race-top>.icon-button .control-icon{width:44px;height:44px}
-.race-ui .steer:active,.race-ui .steer.pressed,.race-ui .race-top>.icon-button:active,.race-ui .spin-control:active{transform:translateY(4px);filter:brightness(1.15);box-shadow:inset 0 2px 0 var(--tile-shine),inset 0 -3px 0 #0075bf,0 1px 0 var(--tile-shadow)}
-.race-ui .steering{grid-template-columns:88px 88px;gap:12px}
-.race-ui .steering small{font:10px ExoSpeed;letter-spacing:1.1px;color:#fff9d7;text-shadow:0 2px 0 #064b81}
+.race-ui .race-top>.icon-button:active,.race-ui .spin-control:active{transform:translateY(4px);filter:brightness(1.15);box-shadow:inset 0 2px 0 var(--tile-shine),inset 0 -3px 0 #0075bf,0 1px 0 var(--tile-shadow)}
 .race-ui .boost-control{min-height:96px;min-width:235px;gap:8px;padding:10px 18px;border-radius:19px;border:3px solid #6d9e12;background:linear-gradient(155deg,#efff70,#b9ef30 52%,#7edb27);box-shadow:inset 0 4px 0 #ffffc1,inset 0 -7px 0 #6abd1c,0 6px 0 #376f17,0 7px 0 2px #e1ffadba;transform:rotate(-2deg);transition:transform .08s,filter .08s}
 .race-ui .boost-control:active,.race-ui .boost-control.pressed{transform:rotate(-2deg) translateY(4px);filter:brightness(1.1)}
 .race-ui .boost-control .decal-icon{width:54px;height:54px;flex:0 0 54px;filter:drop-shadow(0 3px 0 #6d8b2e)}
@@ -22,7 +18,6 @@
 .race-ui .race-position{border-radius:13px 18px 13px 13px}.race-ui .race-progress{border-radius:12px 18px 12px 12px}
 .race-ui .race-position>b{color:#fff3ad;text-shadow:0 3px 0 #14538e}.race-ui .race-position small{color:#e9fbff;text-shadow:0 2px 0 #14538e}
 .race-ui .stars-pill{border-radius:12px;color:#ffe36a;font:23px ExoSpeed;padding:7px 13px;text-shadow:0 2px 0 #195a93;transform:rotate(-3deg)}
-.race-ui .speed b{color:#fff3b0;-webkit-text-stroke:1px #375477;text-shadow:0 3px 0 #263d63}.race-ui .speed small{font:10px ExoSpeed;letter-spacing:2px}
 .race-ui .route-label{background:#0d528cc9;border:2px solid #b8f6ffb3;box-shadow:0 3px 0 #0638666b;color:#f7fdff}
 .race-ui .jump-reward>b{color:#fff29e;-webkit-text-stroke:1px #92541b;filter:drop-shadow(2px 2px 0 #fff4bf);text-shadow:0 4px 0 #764992,0 5px 10px #284e9b80}
 .race-ui .jump-reward>small{display:table;margin:5px auto 0;padding:3px 13px;border:2px solid #dcfcff;border-radius:7px;background:linear-gradient(#24d3ef,#1575c6);box-shadow:0 3px 0 #123f7c;color:#fff7ba;text-shadow:0 2px #215695;font-size:11px}
@@ -36,7 +31,48 @@
 .pause-exits{display:flex;gap:12px}.pause-exits .text-button{flex:1;border:2px solid #0864ad;border-radius:11px;background:linear-gradient(#38cef4,#138acf);color:#fffbe3;font:14px ExoSpeed;min-height:44px;padding:9px;box-shadow:inset 0 2px 0 #c8f7ff,0 4px 0 #0b4a85}
 .modal-shade .button:active,.pause-exits .text-button:active{transform:translateY(3px);filter:brightness(1.08)}
 #toast{background:linear-gradient(#31d7f0,#1678c8);border:3px solid #c7fbff;box-shadow:0 5px 0 #094c8c,0 9px 20px #19466444;color:#fff4a5;font-family:ExoSpeed;text-shadow:0 2px 0 #166aab;border-radius:12px}
-@media(max-height:600px){.race-ui .steer{height:62px;width:67px}.race-ui .steering{grid-template-columns:67px 67px;gap:10px}.race-ui .control-icon{width:45px;height:45px}.race-ui .race-top>.icon-button{width:55px;height:55px;min-width:55px;padding:4px}.race-ui .boost-control{min-height:76px;min-width:192px;padding:8px 13px}.race-ui .boost-control b{font-size:26px}.race-ui .boost-control .decal-icon{width:42px;height:42px;flex-basis:42px}.race-ui .steering small{font-size:8px}.race-ui .spin-control{font-size:18px;padding:9px 15px}.race-ui .jump-reward>small{font-size:9px;padding:2px 10px}.modal-shade .pause-panel{padding:16px 22px}.modal-shade .panel h1{font-size:29px;margin:4px 0}.modal-shade .panel p{margin:6px 0 14px;font-size:12px}.modal-shade .pause-panel .button{padding:8px 15px;min-height:44px;font-size:14px}.modal-shade .pause-panel .button.primary{font-size:18px}.pause-exits .text-button{min-height:44px;padding:6px;font-size:12px}}
-@media(max-width:679px){.race-ui .steer{width:66px;height:72px}.race-ui .steering{grid-template-columns:66px 66px;gap:9px}.race-ui .control-icon{width:48px;height:48px}.race-ui .boost-control{min-width:160px;min-height:88px;padding:8px 10px;gap:4px}.race-ui .boost-control b{font-size:25px}.race-ui .boost-control .decal-icon{width:37px;height:40px;flex-basis:37px}.race-ui .boost-control small{font-size:7px}.race-ui .steering small{font-size:7px}.race-ui .race-top>.icon-button{height:58px;width:54px;min-width:54px;padding:5px}.race-ui .race-top>.icon-button .control-icon{height:42px;width:38px}.race-ui .spin-control{font-size:17px;padding:9px 13px}.race-ui .jump-reward>small{font-size:9px}.modal-shade .panel{padding:25px 20px}.modal-shade .pause-panel .button{font-size:14px}.modal-shade .pause-panel .button.primary{font-size:18px}}
+@media(max-height:600px){.race-ui .control-icon{width:45px;height:45px}.race-ui .race-top>.icon-button{width:55px;height:55px;min-width:55px;padding:4px}.race-ui .boost-control{min-height:76px;min-width:192px;padding:8px 13px}.race-ui .boost-control b{font-size:26px}.race-ui .boost-control .decal-icon{width:42px;height:42px;flex-basis:42px}.race-ui .spin-control{font-size:18px;padding:9px 15px}.race-ui .jump-reward>small{font-size:9px;padding:2px 10px}.modal-shade .pause-panel{padding:16px 22px}.modal-shade .panel h1{font-size:29px;margin:4px 0}.modal-shade .panel p{margin:6px 0 14px;font-size:12px}.modal-shade .pause-panel .button{padding:8px 15px;min-height:44px;font-size:14px}.modal-shade .pause-panel .button.primary{font-size:18px}.pause-exits .text-button{min-height:44px;padding:6px;font-size:12px}}
+@media(max-width:679px){.race-ui .control-icon{width:48px;height:48px}.race-ui .boost-control{min-width:160px;min-height:88px;padding:8px 10px;gap:4px}.race-ui .boost-control b{font-size:25px}.race-ui .boost-control .decal-icon{width:37px;height:40px;flex-basis:37px}.race-ui .boost-control small{font-size:7px}.race-ui .race-top>.icon-button{height:58px;width:54px;min-width:54px;padding:5px}.race-ui .race-top>.icon-button .control-icon{height:42px;width:38px}.race-ui .spin-control{font-size:17px;padding:9px 13px}.race-ui .jump-reward>small{font-size:9px}.modal-shade .panel{padding:25px 20px}.modal-shade .pause-panel .button{font-size:14px}.modal-shade .pause-panel .button.primary{font-size:18px}}
 .pause-exits{margin-top:14px}
 @media(max-height:600px){.modal-shade .pause-panel{display:grid;grid-template-columns:1fr 1fr;gap:9px;width:min(510px,90vw);max-width:90vw;padding:16px 20px}.pause-panel>.eyebrow,.pause-panel>h1,.pause-panel>p,.pause-panel>.primary,.pause-panel>.pause-exits{grid-column:1/-1}.modal-shade .pause-panel>h1,.modal-shade .pause-panel>p,.modal-shade .pause-panel>.button,.pause-panel>.pause-exits{margin:0}.modal-shade .pause-panel>.button:not(.primary){font-size:12px;line-height:1.3;min-height:48px}.modal-shade .pause-panel>p{font-size:11px}.modal-shade .pause-panel>.primary{min-height:48px}}
+
+/* The slipstream is confined to the screen edges. Its short strokes sit behind
+   the controls and leave the road, rewards and the driven car unobstructed. */
+.race-wind {
+  position:absolute;
+  inset:0;
+  overflow:hidden;
+  pointer-events:none;
+  display:none;
+  opacity:.33;
+}
+.at-speed .race-wind {display:block}
+.boosting .race-wind {opacity:.85}
+.photo-moment .race-wind,.jumping .race-wind,.is-paused .race-wind {display:none}
+.wind-side {position:absolute;inset:0 51% 0 0}
+.wind-side + .wind-side {inset:0 0 0 51%;transform:scaleX(-1)}
+.wind-side i {
+  --ray-angle:13deg;
+  --ray-delay:-.24s;
+  --ray-time:.92s;
+  position:absolute;
+  left:8%;
+  top:26%;
+  width:clamp(30px,13vmin,115px);
+  height:clamp(1px,.27vmin,3px);
+  border-radius:80%;
+  background:linear-gradient(90deg,#fff 2%,#bff7ff97 62%,transparent);
+  animation:wind-pass var(--ray-time) var(--ray-delay) cubic-bezier(.6,.08,.85,.65) infinite;
+}
+.wind-side i:nth-child(2) {top:39%;width:9vmin;--ray-angle:4deg;--ray-delay:-.82s;--ray-time:1.18s}
+.wind-side i:nth-child(3) {top:56%;width:14vmin;--ray-angle:-10deg;--ray-delay:-.39s;--ray-time:.85s}
+.wind-side i:nth-child(4) {top:72%;width:16vmin;--ray-angle:-20deg;--ray-delay:-.65s;--ray-time:1.03s}
+.wind-side + .wind-side i {animation-delay:calc(var(--ray-delay) - .31s)}
+.boosting .wind-side i {animation-duration:calc(var(--ray-time)*.60)}
+@keyframes wind-pass {
+  0%   {opacity:0;transform:rotate(var(--ray-angle)) translateX(72%) scaleX(.2)}
+  36%  {opacity:.85}
+  86%  {opacity:.72}
+  100% {opacity:0;transform:rotate(var(--ray-angle)) translateX(-165%) scaleX(1.28)}
+}
+@media (prefers-reduced-motion:reduce) {.race-wind {display:none!important}}

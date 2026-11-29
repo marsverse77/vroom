@@ -33,9 +33,12 @@ public class OfflineRaceTest {
             screen("home"); assertEquals("true",js("!!document.querySelector('canvas').getContext('webgl2')"));
             assertEquals("\"undefined\"",js("typeof window.vroomQA"));
             click("cars");screen("cars");click("paint");screen("paint");click("tracks");screen("tracks");click("race");screen("race");
-            long movingDeadline=System.currentTimeMillis()+30000;
-            while(System.currentTimeMillis()<movingDeadline&&!js("window.vroomDiagnostics().race.s>0").equals("true"))Thread.sleep(400);
-            assertEquals("true",js("window.vroomDiagnostics().race.s>0"));
+            long movingDeadline=System.currentTimeMillis()+90000;
+            while(System.currentTimeMillis()<movingDeadline&&!js("window.vroomDiagnostics().race.stars>0").equals("true"))Thread.sleep(400);
+            assertEquals("true",js("window.vroomDiagnostics().race.stars>0"));
+            assertEquals("true",js("document.querySelector('#rank').textContent.endsWith('/8')"));
+            assertEquals("true",js("document.querySelector('#speed').textContent > 0"));
+            assertEquals("true",js("document.querySelectorAll('.wheel-half').length===2"));
             assertEquals("true",js("window.vroomDiagnostics().graphics.chunks<=8"));
             click("pause");String frozen=js("window.vroomDiagnostics().race.time");Thread.sleep(300);assertEquals(frozen,js("window.vroomDiagnostics().race.time"));
             click("resume");assertEquals("false",js("window.vroomDiagnostics().paused"));
