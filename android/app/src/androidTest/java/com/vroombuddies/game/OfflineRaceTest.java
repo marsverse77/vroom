@@ -1,5 +1,6 @@
 package com.vroombuddies.game;
 
+import android.os.ParcelFileDescriptor;
 import android.os.SystemClock;
 import android.view.InputDevice;
 import android.view.KeyEvent;
@@ -14,6 +15,9 @@ import org.json.JSONObject;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 import static org.junit.Assert.*;
+import java.io.BufferedReader;
+import java.io.InputStreamReader;
+import java.nio.charset.StandardCharsets;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicReference;
@@ -81,7 +85,29 @@ public class OfflineRaceTest {
             }
         }
     }
+    private String immersiveTutorialSetting(String operation) throws Exception {
+        ParcelFileDescriptor result=InstrumentationRegistry.getInstrumentation().getUiAutomation()
+            .executeShellCommand("settings "+operation);
+        try(BufferedReader output=new BufferedReader(new InputStreamReader(
+            new ParcelFileDescriptor.AutoCloseInputStream(result),StandardCharsets.UTF_8))){
+            return output.readLine();
+        }
+    }
     @Test public void offlineGameCanStartRacePauseAndReturnHome() throws Exception {
+        // Fresh emulators display a system tutorial whose window intercepts the
+        // first Back key even while underlying game controls respond to taps.
+        boolean firstLaunch="null".equals(immersiveTutorialSetting("get secure immersive_mode_confirmations"));
+        try {
+            if(firstLaunch) {
+                immersiveTutorialSetting("put secure immersive_mode_confirmations confirmed");
+                assertEquals("confirmed",immersiveTutorialSetting("get secure immersive_mode_confirmations"));
+            }
+            runOfflineRaceFlow();
+        } finally {
+            if(firstLaunch) immersiveTutorialSetting("delete secure immersive_mode_confirmations");
+        }
+    }
+    private void runOfflineRaceFlow() throws Exception {
         try(ActivityScenario<GameActivity> scenario=ActivityScenario.launch(GameActivity.class)){
             scenario.onActivity(activity -> web=(WebView)((ViewGroup)activity.findViewById(android.R.id.content)).getChildAt(0));
             screen("home"); assertEquals("true",js("!!document.querySelector('canvas').getContext('webgl2')"));

@@ -3,6 +3,8 @@ package com.vroombuddies.game;
 import android.app.Activity;
 import android.os.Bundle;
 import android.os.Build;
+import android.window.OnBackInvokedCallback;
+import android.window.OnBackInvokedDispatcher;
 import android.graphics.Color;
 import android.view.View;
 import android.view.WindowInsets;
@@ -22,6 +24,7 @@ import java.io.ByteArrayInputStream;
 /** Offline Android host. No network permission, native bridge, ads, or analytics. */
 public final class GameActivity extends Activity {
     private WebView web;
+    private OnBackInvokedCallback systemBack;
     @Override public void onCreate(Bundle state) {
         super.onCreate(state);
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
@@ -41,6 +44,11 @@ public final class GameActivity extends Activity {
         web.setWebChromeClient(new WebChromeClient() { @Override public boolean onConsoleMessage(ConsoleMessage message) { Log.d("VroomBuddies", message.message()); return true; } });
         if (BuildConfig.DEBUG) WebView.setWebContentsDebuggingEnabled(true);
         setContentView(web);
+        if (Build.VERSION.SDK_INT >= 33) {
+            systemBack = this::goBackInGame;
+            getOnBackInvokedDispatcher().registerOnBackInvokedCallback(
+                    OnBackInvokedDispatcher.PRIORITY_DEFAULT, systemBack);
+        }
         if (Build.VERSION.SDK_INT >= 30) {
             getWindow().setDecorFitsSystemWindows(false);
             web.setOnApplyWindowInsetsListener((view, insets) -> {
@@ -60,6 +68,18 @@ public final class GameActivity extends Activity {
     @Override public void onWindowFocusChanged(boolean focused) { super.onWindowFocusChanged(focused); if (focused) immersive(); }
     @Override protected void onPause() { web.evaluateJavascript("window.vroomNativePause && window.vroomNativePause()", null); web.onPause(); super.onPause(); }
     @Override protected void onResume() { super.onResume(); if (web != null) web.onResume(); }
-    @Override public void onBackPressed() { web.evaluateJavascript("window.vroomBack ? window.vroomBack() : false", result -> { if ("false".equals(result)) finish(); }); }
-    @Override protected void onDestroy() { if (web != null) { web.stopLoading(); web.destroy(); } super.onDestroy(); }
+    private void goBackInGame() {
+        if (web == null || isFinishing()) return;
+        web.evaluateJavascript("window.vroomBack ? window.vroomBack() : false", result -> {
+            if ("false".equals(result)) finish();
+        });
+    }
+    @Override public void onBackPressed() { goBackInGame(); }
+    @Override protected void onDestroy() {
+        if (Build.VERSION.SDK_INT >= 33 && systemBack != null) {
+            getOnBackInvokedDispatcher().unregisterOnBackInvokedCallback(systemBack);
+        }
+        if (web != null) { web.stopLoading(); web.destroy(); }
+        super.onDestroy();
+    }
 }
