@@ -1,6 +1,6 @@
 import * as T from 'three';
 import { builder } from './models.js';
-import { erodedColumn,erodedArch,coastalHouse,leafyTree,pineTree,sailboat } from './scenic-mesh.js';
+import { erodedColumn,erodedArch,coastalHouse,leafyTree,pineTree,sailboat,dinosaur } from './scenic-mesh.js';
 export function propGeometry(type,lod=false,palmPart=null){
  const b=builder(),{ball,cyl,tube}=b;
  const box=(c,x,y,z,w,h,d)=>b.add(new T.BoxGeometry(w,h,d),c,x,y,z);
@@ -21,7 +21,7 @@ export function propGeometry(type,lod=false,palmPart=null){
  case 'alien':{
   ball('#a3d867',0,1.45,0,.65,.62,.46);ball('#b0e875',0,2.15,.04,.78,.62,.5);for(const s of [-1,1]){ball('#fff4d6',s*.3,2.27,.45,.24,.3,.08);ball('#274a55',s*.3,2.27,.52,.11,.18,.04);ball('#fffefa',s*.33,2.35,.56,.04);tube('#83bd5a',[[s*.5,2.5,0],[s*.65,2.95,.05]],.065);ball('#f6cf63',s*.65,2.95,.05,.13);ball('#59a7c1',s*.3,.75,.08,.28,.25,.4);}tube('#589f52',[[-.55,1.6,0],[-1,1.65,.1],[-1.2,1.4,.15]],.12);tube('#68ad58',[[.55,1.6,0],[.95,2.05,0],[1.05,2.55,.1]],.12);for(let i=0;i<3;i++)ball('#a3d867',.93+i*.13,2.65,.12,.085,.19,.09);tube('#416d46',[[-.22,1.99,.49],[0,1.92,.53],[.22,1.99,.49]],.025);cyl('#c2d4cf',0,.4,0,.95,.95,.14);cyl('#6cd4dd',0,.3,0,.7,.8,.12);break;
  }
- case 'tire':for(let i=0;i<3;i++){b.add(new T.TorusGeometry(.52,.22,8,16),'#35444b',0,.23+i*.43,0,1,1,1,Math.PI/2);cyl(i%2?'#f3d071':'#3a545c',0,.23+i*.43,0,.5,.5,.35,0,0,12);}break;
+ case 'tire':for(let i=0;i<3;i++){const x=i===1?.12:0,y=.23+i*.43;b.add(new T.TorusGeometry(.52,.22,8,lod?12:20),'#35444b',x,y,0,1,1,1,Math.PI/2);b.add(new T.TorusGeometry(.34,.055,6,16),'#667276',x,y+.12,0,1,1,1,Math.PI/2);if(!lod)for(let j=0;j<16;j++){const a=j/16*Math.PI*2;b.add(new T.BoxGeometry(.06,.16,.2),'#25363d',x+Math.sin(a)*.73,y,Math.cos(a)*.73,1,1,1,0,a);}}break;
  case 'cactus':cyl('#68a76a',0,2.6,0,.52,.65,5.2);ball('#8dbf76',0,5.2,0,.52);box('#68a76a',1.1,2.2,0,1.8,.6,.6);cyl('#7db86c',1.9,3,0,.35,.35,1.7);box('#68a76a',-.9,3,0,1.5,.55,.6);cyl('#7db86c',-1.6,3.5,0,.3,.3,1.4);break;
  case 'house':case 'diner':coastalHouse(b,lod);if(type==='diner'){box('#ffdb8c',0,6,0,5,1,.3);for(let i=0;i<6;i++)box(i%2?'#fff0c0':'#e97d70',-2+i*.8,3,2.4,.8,.35,1);}break;
  case 'windmill':cyl('#f6e7c4',0,3,0,1.4,2,6);cone('#d3844b',0,6.5,0,1.8,1.6);for(let i=0;i<4;i++){const a=i*Math.PI/2;b.add(new T.BoxGeometry(.65,3.8,.18),'#eac79a',Math.sin(a)*1.6,5+Math.cos(a)*1.6,1.5,1,1,1,0,0,-a);}break;
@@ -48,7 +48,7 @@ export function propGeometry(type,lod=false,palmPart=null){
  case 'balloon':ball('#f4a0b2',0,7,0,2.7,3.1,2.7);box('#d6ad83',0,2.9,0,1.1,.8,1.1);tube('#a9b0a0',[[-.5,3.3,0],[-.8,4.7,0]],.04);tube('#a9b0a0',[[.5,3.3,0],[.8,4.7,0]],.04);break;
  case 'ship':sailboat(b,lod);break;
  case 'barrel':cyl('#ae8c62',0,1,0,.8,.8,2);cyl('#586b78',0,.45,0,.85,.85,.15);cyl('#586b78',0,1.5,0,.85,.85,.15);break;
- case 'dino':ball('#9ec584',0,2.8,0,2.6,1.8,3.5);cyl('#a9ce8f',0,5.2,2.1,.7,1,5);ball('#afd193',0,7.8,2.5,1,1,1.4);for(const x of [-1.2,1.2])for(const z of [-1.8,1.5])cyl('#86ae73',x,1,z,.45,.6,2);for(const x of [-.75,.75])ball('#233e4a',x,8.1,3.2,.16);break;
+ case 'dino':dinosaur(b,lod);break;
  case 'egg':ball('#e3d9ad',0,1.4,0,1,1.5,1);break;
  case 'blocks':for(let i=0;i<3;i++){box(['#ea777a','#68b7d0','#f1cc72'][i],i-1,1+i,0,3,2,3);for(const x of [-.6,.6])cyl('#f4dfb0',x+i-1,2.1+i,0,.3,.3,.25);}break;
  case 'pencil':cyl('#eabf69',0,4,0,.65,.65,8,0,0,6);cone('#d4ab89',0,8.8,0,.65,1.6);cone('#536579',0,9.4,0,.2,.5);break;

@@ -1,7 +1,7 @@
 import * as T from 'three';
 import { builder } from './models.js';
 import { projectUV } from './environment.js';
-import { erodedColumn,erodedArch,leafyTree } from './scenic-mesh.js';
+import { erodedColumn,erodedArch,leafyTree,sailboat } from './scenic-mesh.js';
 // Each location has a signature passage and a jump landmark. Fractions are tied
 // to the authored route, so these structures are encountered on the drive itself.
 export const MOMENTS={
@@ -45,7 +45,7 @@ export function momentGeometry(kind,width=16,groundDrop=0){
  case 'orbital':case 'neongate':case 'bubbles':rings(kind==='orbital'?'#63e6ed':kind==='bubbles'?'#b8fff5':'#fb80d5');for(const s of [-1,1])pole(s*half,0,10,'#99c7d3');break;
  case 'metro':for(const s of [-1,1]){pole(s*(half+2),15,14,'#6782a3',1);box('#7397bb',s*(half+2),14,15,5,1,65);}box('#7de5dc',0,13,20,width+16,1.5,5);for(let i=0;i<6;i++){box('#e49bd6',-14+i*6,15,20,5,3,3);box('#77b6df',-14+i*6,15.3,21.6,3,1.5,.1);}break;
  case 'cable':for(const s of [-1,1])pole(s*(half+5),12,23,'#80a9bb',.8);b.tube('#697f8f',[[-half-5,22,12],[0,20,12],[half+5,22,12]],.07);for(const x of [-8,8]){b.cyl('#7f9196',x,19,12,.08,.08,3);box('#ef8f68',x,16.7,12,3.5,3,3);box('#a0e4e8',x,17.2,13.6,2.8,1.2,.08);}break;
- case 'harbor':case 'sails':for(const s of [-1,1]){pole(s*(half+4),18,26,'#bd8d5e');b.add(new T.ConeGeometry(9,15,3),s<0?'#fff0c4':'#f59c76',s*(half+9),19,18,1,1,.08,0,0,s*.3);box('#a7764b',s*(half+9),2,18,8,4,25);}break;
+ case 'harbor':case 'sails':{const boat=builder();sailboat(boat,false);const g=boat.geometry();for(const side of [-1,1])b.add(g.clone(),'#ffffff',side*(half+9),-groundDrop,18,2.6,2.6,2.6,0,side*.15);g.dispose();break;}
  case 'temple':for(const s of [-1,1]){box('#b8ba76',s*(half+1),7,10,3,14,5);box('#d0c480',s*(half+1),14,10,5,2,7);}box('#b4a76c',0,15,10,width+13,3,6);box('#dfd093',0,17,10,width+8,1,4);break;
  case 'waterfall':case 'frozenfalls':for(const s of [-1,1]){rock(s*(half+5),10,25,kind==='waterfall'?'#779f73':'#8acde5');box(kind==='waterfall'?'#a2f2ee':'#b7f5fb',s*(half+2),9,9,3,18,.4);for(let j=0;j<6;j++)b.ball('#deffff',s*(half+2)+(j%2)*.5,1+j*.08,8.8,1.5,.5,1.3);}arch(kind==='waterfall'?'#6f9167':'#c0f7ff',half+5,4,14,2);break;
  case 'candy':for(const s of [-1,1]){pole(s*half,0,15,'#ffe3c2',.8);for(let y=1;y<15;y+=2)b.cyl('#ee87b6',s*half,y,0,.86,.86,.75);}arch('#f6b7d6',half,3,0,.9);break;

@@ -54,7 +54,7 @@ Cars were hand-modeled from generated front, side, rear and top reference sheets
 
 Physics is intentionally assisted and path-based, not a general rigid-body simulator. Vehicles cannot overturn or leave the route. Collisions create opposing impulses, recoverable speed loss, wobble and pooled effects. Debris is decorative. Jump height follows an arcade ballistic arc relative to the road; effects never block navigation or require a dismissal.
 
-See [performance and verification](docs/PERFORMANCE.md) for measured limits. Desktop results are not Android performance guarantees. Physical Android phone/tablet testing remains required before a production release.
+See the [request review](docs/ACCEPTANCE.md) and [performance and verification](docs/PERFORMANCE.md) for measured limits. Desktop results are not Android performance guarantees. Physical Android phone/tablet testing remains required before a production release.
 
 ## Repository history
 

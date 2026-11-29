@@ -1,0 +1,40 @@
+{
+  "fullLapWallSeconds": 95.72,
+  "jumpAwards": 3,
+  "impacts": 1,
+  "final": {
+    "screen": "victory",
+    "paused": false,
+    "countdown": -0.016499999999997128,
+    "car": "zip",
+    "track": "beach",
+    "race": {
+      "s": 3029.235658593315,
+      "time": 90.99999999999612,
+      "lateral": -3.893114110022853e-13,
+      "speed": 31.059369724539113,
+      "charge": 100,
+      "padHits": 7,
+      "impacts": 1,
+      "stars": 24,
+      "jumpAwards": 3,
+      "jumps": 3,
+      "rank": 1,
+      "finished": true
+    },
+    "graphics": {
+      "fps": 60,
+      "frameMs": 16.7,
+      "drawCalls": 14,
+      "triangles": 25442,
+      "chunks": 0,
+      "pixelRatio": 1,
+      "geometries": 12,
+      "textures": 19,
+      "ssao": false
+    },
+    "samples": 3600,
+    "meanFrameMs": 16.665999999999144
+  },
+  "errors": []
+}

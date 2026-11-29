@@ -1,5 +1,6 @@
 import * as T from 'three';
 import { builder } from './models.js';
+import { dinosaur,erodedColumn,tiledRoof } from './scenic-mesh.js';
 
 export const WORLD_STYLE={
  meadow:{top:'#38b7f1',horizon:'#ceefd9',distant:'#549b66',water:'#64bace',landmark:'mill',floor:'#72ba48'},
@@ -36,7 +37,7 @@ export function landmarkGeometry(id){
  switch(WORLD_STYLE[id].landmark){
  case 'port':house(-7,0,8,11,'#f7b96f');house(2,2,7,15,'#66c7c3');house(8,-3,6,9,'#ef8b66');tower(13,-7,28,'#fff0c8');for(let y=7;y<26;y+=8)b.cyl('#ef6654',13,y,-7,2.5,2.7,3);b.ball('#ffdb77',13,28,-7,2.3,1.2,2.3);break;
  case 'mill':house(0,0,11,9,'#f4ca7b');tower(0,-4,23,'#ffedbc');for(let i=0;i<4;i++){const a=i*Math.PI/2+.35;b.add(new T.BoxGeometry(2.2,12,.6),'#c78954',Math.sin(a)*5.3,20+Math.cos(a)*5.3,0,1,1,1,0,0,-a);}break;
- case 'butte':case 'caldera':for(let i=0;i<4;i++){const x=(i-1.5)*11,h=22+(i%2)*13;for(let j=0;j<4;j++)b.cyl(id==='volcano'?['#71536b','#8b5e72','#62475d','#e47a49'][j]:['#b95f3d','#dc8e51','#eab571','#d77843'][j],x,h/8+j*h/4,Math.sin(i)*6,7-j*.7,9-j*.65,h/4,0,0,9);}if(id==='volcano')b.ball('#ffb848',0,19,0,12,2,9);break;
+ case 'butte':case 'caldera':for(let i=0;i<4;i++){const h=22+(i%2)*13;b.add(erodedColumn(8,h,i),id==='volcano'?'#cda1bd':'#fff3dc',(i-1.5)*13,0,Math.sin(i)*6);}if(id==='volcano')b.add(new T.TorusGeometry(10,.8,8,32),'#ffb848',0,24,0,1,1,1,Math.PI/2);break;
  case 'city':for(let i=0;i<5;i++){const x=(i-2)*9,h=[20,35,48,26,32][i];house(x,Math.sin(i)*9,7,h,['#526dba','#7656ad','#537ba4','#b3599c','#6771be'][i]);box('#63e9e0',x,h+1,Math.sin(i)*9,7.5,.5,6.5);}break;
  case 'alpine':house(-6,0,10,12,'#ce965b');house(6,3,9,9,'#ad7952');for(let x=-12;x<=12;x+=12){cone('#a4c9da',x-8,21,-22,18,42);cone('#f3fcff',x-8,33,-22,8,18);}break;
  case 'temple':for(let i=0;i<5;i++)box(i%2?'#b9bb70':'#d1c780',0,1.8+i*3.4,0,28-i*4,3.4,21-i*3);box('#435f48',0,16,6,4,6,.3);for(let x=-10;x<=10;x+=20){tower(x,6,13,'#9da55f');b.ball('#68a04f',x,10,6,3.6,1.3,3.5);}break;
@@ -46,7 +47,7 @@ export function landmarkGeometry(id){
  case 'rainbow':for(let i=0;i<6;i++)b.add(new T.TorusGeometry(23-i*1.4,.8,6,40,Math.PI),['#f4679c','#ffac5e','#ffe779','#79d599','#71cde3','#a688ec'][i],0,5,0);for(const x of [-20,20])for(let i=-1;i<=1;i++)b.ball('#f1faff',x+i*4,4,0,6,3,5);break;
  case 'glacier':case 'geode':for(let i=0;i<7;i++){const h=14+(i%3)*9;b.add(new T.OctahedronGeometry(1,0),id==='ice'?['#a3e5ed','#d9faff','#6bc3e1'][i%3]:['#ba86e2','#9675d5','#69c6d4'][i%3],(i-3)*6,h*.5,Math.sin(i)*8,5,h,5,0,i*.4,(i-3)*.07);}break;
  case 'fort':house(0,0,20,10,'#cead7e');for(const x of [-12,12]){b.cyl('#d6bb87',x,9,0,4,4.5,18,0,0,8);for(let i=0;i<8;i++){const a=i/8*Math.PI*2;box('#e8d09b',x+Math.sin(a)*3.6,19,Math.cos(a)*3.6,1.5,2,1.5);}}b.cyl('#865f49',0,21,0,.25,.4,22);box('#f3d37d',3,29,0,6,3,.15);break;
- case 'bones':for(let i=0;i<6;i++)b.add(new T.TorusGeometry(7-i*.35,.5,7,24,Math.PI),'#f6e1ab',0,2,i*3,1,1.35,1);b.tube('#dac58f',[[0,2,0],[0,4,9],[0,3,20]],.6);b.ball('#9fba5f',-13,6,-3,8,6,12);b.cyl('#afce75',-13,13,4,2,3,16,0,0,10);b.ball('#bbd784',-13,22,5,3,3,4);break;
+ case 'bones':for(let i=0;i<6;i++)b.add(new T.TorusGeometry(7-i*.35,.5,7,24,Math.PI),'#f6e1ab',0,2,i*3,1,1.35,1);b.tube('#dac58f',[[0,2,0],[0,4,9],[0,3,20]],.6);{const d=builder();dinosaur(d,true);b.add(d.geometry(),'#ffffff',-24,0,0,3,3,3,0,.2);} break;
  case 'blocks':for(let i=0;i<4;i++){const x=(i-1.5)*8,h=10+(i%3)*7;box(['#f37766','#69bddd','#f3c748','#a994d8'][i],x,h/2,0,8,h,9);for(const z of [-2.5,2.5])for(const dx of [-2,2])b.cyl('#fff1a6',x+dx,h+.6,z,1,1,1.2);}break;
  case 'diner':house(0,0,22,8,'#63bdb7');box('#f5dfb1',0,4,9,24,.6,7);for(let x=-9;x<=9;x+=3)box(x%2?'#faefc7':'#f17f65',x,8.4,8.3,3,.8,3);box('#ef8b76',0,15,0,17,5,1);b.add(new T.TorusGeometry(5,.6,8,32),'#ffe3a0',0,17,1,1,.75,1);break;
  case 'reef':for(let i=0;i<7;i++){const x=(i-3)*5;for(let j=0;j<3;j++){b.cyl(['#ef8eaf','#eba47b','#b78fdb'][i%3],x+j,5+j*2,Math.sin(i)*5,.65,1,10+j*4,0,(j-1)*.2,8);b.ball('#fac6ca',x+j,10+j*4,Math.sin(i)*5,1.4,1.1,1.3);}}b.add(new T.TorusGeometry(10,2,8,28,Math.PI),'#d5d7a8',0,1,7);break;

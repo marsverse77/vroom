@@ -64,13 +64,13 @@ export function leafyTree(b,autumn=false,lod=false){
 
 export function pineTree(b,lod=false){
  b.cyl('#927252',0,3,0,.1,.35,6,0,0,8);
- for(let row=0;row<6;row++){const y=1.7+row*.8,r=2.2-row*.31,n=lod?5:8;for(let j=0;j<n;j++){const a=j/n*Math.PI*2+row*.45,points=[[0,y+.65,0],[Math.sin(a)*r*.6,y+.1,Math.cos(a)*r*.6],[Math.sin(a)*r,y-.15,Math.cos(a)*r]];b.tube('#497c68',points,lod?.12:.1);const shape=new T.Shape();shape.moveTo(0,0);shape.lineTo(-.5,.3);shape.lineTo(-.3,.42);shape.lineTo(-.7,.65);shape.lineTo(-.45,.74);shape.lineTo(0,1.5);shape.lineTo(.45,.74);shape.lineTo(.7,.65);shape.lineTo(.3,.42);shape.lineTo(.5,.3);shape.closePath();const g=new T.ExtrudeGeometry(shape,{depth:.12,bevelEnabled:false});b.add(g,row%2?'#c7e5d9':'#ecf6e9',Math.sin(a)*r*.55,y+.05,Math.cos(a)*r*.55,r*.65,.7,r*.65,-.9,a,0);}}
+ for(let row=0;row<6;row++){const y=1.7+row*.8,r=2.2-row*.31,n=lod?5:8;for(let j=0;j<n;j++){const a=j/n*Math.PI*2+row*.45,points=[[0,y+.65,0],[Math.sin(a)*r*.6,y+.1,Math.cos(a)*r*.6],[Math.sin(a)*r,y-.15,Math.cos(a)*r]];b.add(new T.TubeGeometry(new T.CatmullRomCurve3(points.map(p=>new T.Vector3(...p))),lod?3:6,lod?.12:.1,4,false),'#497c68');const shape=new T.Shape();shape.moveTo(0,0);shape.lineTo(-.5,.3);shape.lineTo(-.3,.42);shape.lineTo(-.7,.65);shape.lineTo(-.45,.74);shape.lineTo(0,1.5);shape.lineTo(.45,.74);shape.lineTo(.7,.65);shape.lineTo(.3,.42);shape.lineTo(.5,.3);shape.closePath();const g=new T.ExtrudeGeometry(shape,{depth:.12,bevelEnabled:false});b.add(g,row%2?'#c7e5d9':'#ecf6e9',Math.sin(a)*r*.55,y+.05,Math.cos(a)*r*.55,r*.65,.7,r*.65,-.9,a,0);}}
 }
 
 export function sailboat(b,lod=false){
  const sections=[[-4,.05,.5],[-3.3,.85,.1],[-1.8,1.65,0],[1.2,1.7,0],[3.5,1.25,.35],[4,.85,.6]],p=[],idx=[];
  for(const [z,w,lift] of sections)for(const [sx,y] of [[-.62,.15],[-1,1.8],[1,1.8],[.62,.15]])p.push(sx*w,y+lift,z);
- for(let i=0;i<sections.length-1;i++)for(let j=0;j<4;j++){const a=i*4+j,c=i*4+(j+1)%4;idx.push(a,c,a+4,c,c+4,a+4);}
+ for(let i=0;i<sections.length-1;i++)for(let j=0;j<4;j++){const a=i*4+j,c=i*4+(j+1)%4;idx.push(a,a+4,c,c,a+4,c+4);}
  const hull=new T.BufferGeometry();hull.setAttribute('position',new T.Float32BufferAttribute(p,3));hull.setIndex(idx);hull.computeVertexNormals();b.add(hull,'#b88653');
  for(const s of [-1,1])b.tube('#f0c484',sections.map(([z,w,lift])=>[s*w,1.82+lift,z]),.11);
  b.cyl('#a47b4f',0,5,0,.09,.17,9,0,0,8);b.tube('#ad8054',[[0,7.6,-3],[0,7.6,3]],.09);
@@ -83,3 +83,13 @@ export function launchRamp(width){
  const p=[],uv=[],idx=[],n=10;for(let j=0;j<=n;j++){const t=j/n;for(const s of [-1,1]){p.push(s*width/2,Math.pow(t,1.65)*.35,-7+t*7);uv.push(s<0?0:1,t);if(j<n&&s<0){const a=j*2;idx.push(a,a+2,a+1,a+1,a+2,a+3);}}}const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(p,3));g.setAttribute('uv',new T.Float32BufferAttribute(uv,2));g.setIndex(idx);g.computeVertexNormals();return g;
 }
 export function rewardStar(){const shape=new T.Shape();for(let i=0;i<10;i++){const a=i*Math.PI/5,r=i%2?.31:.69,x=Math.sin(a)*r,y=Math.cos(a)*r;i?shape.lineTo(x,y):shape.moveTo(x,y);}shape.closePath();const g=new T.ExtrudeGeometry(shape,{depth:.15,bevelEnabled:true,bevelSize:.045,bevelThickness:.04,bevelSegments:2,steps:1});g.translate(0,0,-.075);return g;}
+
+export function dinosaur(b,lod=false){
+ // One continuous loft from the tapering tail through the haunches and raised
+ // neck into the muzzle. Profiled rings avoid an assembly of oval body blobs.
+ const sections=[[-7,.45,.05,.07],[-5.5,.8,.24,.28],[-3.3,1.5,.65,.7],[-2,2.4,1.55,1.45],[0,2.7,1.85,1.55],[1.6,2.9,1.35,1.4],[2.5,4,.65,1.15],[2.8,5.5,.5,1.1],[3,6.6,.65,.9],[3.8,6.8,.8,.65],[4.6,6.65,.55,.4],[4.85,6.6,.08,.12]],p=[],uv=[],idx=[],sides=lod?10:18;
+ for(let i=0;i<sections.length;i++){const [z,y,w,h]=sections[i];for(let j=0;j<=sides;j++){const a=j/sides*Math.PI*2;p.push(Math.sin(a)*w,y+Math.cos(a)*h,z);uv.push(j/sides,i/(sections.length-1));if(i<sections.length-1&&j<sides){const k=i*(sides+1)+j;idx.push(k,k+sides+1,k+1,k+1,k+sides+1,k+sides+2);}}}
+ const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(p,3));g.setAttribute('uv',new T.Float32BufferAttribute(uv,2));g.setIndex(idx);g.computeVertexNormals();b.add(g,'#92bc6e');
+ for(const side of [-1,1]){for(const z of [-1.65,1.1]){const path=new T.CatmullRomCurve3([new T.Vector3(side*1.2,2.7,z),new T.Vector3(side*1.4,1.4,z+.1),new T.Vector3(side*1.45,.38,z+.3)]);b.add(new T.TubeGeometry(path,6,.43,8,false),'#82ac60');for(let toe=0;toe<3;toe++)b.cyl('#cfda9d',side*1.45+(toe-1)*.2,.18,z+.58,.1,.13,.22,0,0,8);}b.ball('#fff5cd',side*.69,6.96,3.8,.16,.23,.2);b.ball('#304d43',side*.8,6.98,3.88,.065,.12,.09);b.tube('#51754a',[[side*.45,6.41,4.25],[side*.27,6.35,4.7],[0,6.34,4.8]],.025);}
+ for(let i=0;i<7;i++){const z=-4+i*.8,y=1.5+Math.sin((i+1)/8*Math.PI)*2.9;b.add(new T.ConeGeometry(.23,.55,3),'#b4cf7e',0,y,z,1,1,.6,0,Math.PI/2);}
+}

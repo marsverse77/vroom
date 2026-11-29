@@ -19,7 +19,7 @@ export function utilityCar(builder,def,paint){
   b.box(dark,0,.58,0,1.15,.28,3.4,.1);b.add(profile([[.05,.65],[.05,1.48],[1.5,1.43],[1.95,1.22],[1.95,.64]],1.1,.12),paint);
   b.box(paint,0,1.3,-.95,1.55,1.1,1.35,.18);for(const s of [-1,1])b.add(profile([[-1.99,1.25],[-1.9,1.75],[-1.25,1.94],[-.6,1.6],[-.5,1.25]],.42,.06),paint,s*.82,0,0);
   if(tractor){for(const s of [-1,1])b.box(dark,s*.62,2.12,-.67,.07,1.5,.07,.02);b.box(paint,0,2.9,-.67,1.6,.14,1.4,.08);b.cyl(dark,.43,1.92,.9,.08,.1,1.1);faceY=2.15;faceZ=-.55;faceW=1.08;faceH=.8;faceTilt=0;}
-  else{b.add(profile([[-1.7,1],[-1.7,2.05],[-1.4,2.2],[-.4,2.2],[-.15,1.9],[-.15,1]],1.42,.1),paint);faceY=1.77;faceZ=-.07;faceW=1.2;faceH=.62;faceTilt=0;b.box('#9caaa7',0,1.5,1,.8,.48,.8,.06);for(const s of [-1,1])for(let i=0;i<3;i++)b.tube('#b4c1bc',[[s*.4,1.6,.7+i*.25],[s*.65,1.3,.7+i*.25],[s*.7,.7,.4+i*.25]],.065);}
+  else{b.add(profile([[-1.7,1],[-1.7,2.05],[-1.4,2.2],[-.4,2.2],[-.15,1.9],[-.15,1]],1.42,.1),paint);faceY=1.77;faceZ=-.07;faceW=1.2;faceH=.62;faceTilt=0;b.box('#9caaa7',0,1.34,1,.8,.28,.8,.06);for(const s of [-1,1])for(let i=0;i<3;i++)b.tube('#b4c1bc',[[s*.4,1.6,.7+i*.25],[s*.65,1.3,.7+i*.25],[s*.7,.7,.4+i*.25]],.065);}
  }else{
   b.add(profile(truckBody(length,lift),width-.16,.045),paint);
   const cabBack=van?-length/2+.2:-.4,cabFront=van?1.85:1.25,cabTop=(kind==='camper'?2.25:kind==='bus'?2.35:kind==='icecream'?2.25:van?2.05:1.98)+lift;
@@ -44,12 +44,12 @@ export function utilityCar(builder,def,paint){
   if(kind==='icecream'){b.box('#fff2d8',1.015,1.69,-.7,.035,.79,1.25,.07);b.box('#63868f',1.04,1.72,-.7,.025,.56,1.04,.05);for(let i=0;i<5;i++)b.box(i%2?paint:cream,1.14,2.17,-1.26+i*.27,.43,.12,.27,.05);b.cyl('#dfb17c',0,2.63,-.6,.35,.09,.7);b.ball('#f6b7ca',0,3.13,-.6,.48,.45,.48);b.ball('#fac8d8',0,3.5,-.6,.29,.3,.29);}
  }
  // Fit each sloping cab to its actual profile, including the bevel thickness.
- if(formula){faceY=1.28;faceZ=.24;faceH=.62;faceW=.72;faceTilt=-Math.atan2(.6,.48);}
- if(buggy){faceY=1.29;faceZ=.88;faceH=.52;faceTilt=-Math.atan2(.4,.5);}
- if(hot){faceY=1.68;faceZ=.005;faceH=.58;}
+ if(formula){faceY=1.28;faceZ=.29;faceH=.62;faceW=.72;faceTilt=-Math.atan2(.6,.48);}
+ if(buggy){faceY=1.42;faceZ=.8;faceH=.44;faceTilt=-Math.atan2(.4,.5);}
+ if(hot){faceY=1.86;faceZ=.005;faceH=.5;}
  const faceGeometry=new T.PlaneGeometry(faceW,faceH,16,12),faceMat=new T.MeshStandardMaterial({map:eyeTexture(),color:'#fff6df',roughness:1,side:T.DoubleSide});const face=new T.Mesh(faceGeometry,faceMat);face.position.set(0,faceY,faceZ+(van||['monster','tow','pickup','firetruck'].includes(kind)?.07:0));face.rotation.x=faceTilt;
  if(alien){const p=faceGeometry.attributes.position,uv=faceGeometry.attributes.uv;for(let i=0;i<p.count;i++){const phi=(uv.getX(i)-.5)*1.42,lat=.2+uv.getY(i)*.64;p.setXYZ(i,Math.sin(phi)*Math.cos(lat)*1.016,1.25+Math.sin(lat)*.846,-.2+Math.cos(phi)*Math.cos(lat)*1.166);}faceGeometry.computeVertexNormals();face.position.set(0,0,0);face.rotation.set(0,0,0);}
- const front=length/2+.08,my=(formula?.48:alien?.92:.64)+lift;const smile=new T.Shape();smile.moveTo(-.43,.08);smile.bezierCurveTo(-.25,-.22,.25,-.22,.43,.08);smile.quadraticCurveTo(0,-.02,-.43,.08);b.add(new T.ShapeGeometry(smile,16),'#4c2e32',0,my,alien?1.65:front);
+ const front=length/2+.08,my=(formula?.48:alien?.92:.64)+lift;const smile=new T.Shape();smile.moveTo(-.43,.08);smile.bezierCurveTo(-.25,-.22,.25,-.22,.43,.08);smile.quadraticCurveTo(0,-.02,-.43,.08);b.add(new T.ShapeGeometry(smile,16),'#4c2e32',0,my,alien?1.65:formula?2.49:front);
  if(!formula&&!alien){b.box('#b2beba',0,.38+lift,front,1.9,.17,.18,.07);for(const s of [-1,1]){b.ball(cream,s*.67,.9+lift,front-.04,.17,.17,.06);b.box('#ed8b72',s*.72,.85+lift,-length/2-.07,.23,.19,.06,.05);}}
  const group=new T.Group(),material=new T.MeshStandardMaterial({vertexColors:true,roughness:.8,metalness:0,side:T.DoubleSide}),bodyMesh=new T.Mesh(b.geometry(),material);bodyMesh.castShadow=true;bodyMesh.receiveShadow=true;group.add(bodyMesh,face);
  const wheels=[];for(const side of [-1,1])for(const z of [-1.35,1.35]){const rad=monster?.81:tractor?(z<0?.83:.43):hot?(z<0?.64:.47):buggy?.61:formula?.47:.49;const w=builder();w.add(new T.TorusGeometry(rad*.76,rad*.24,8,24),dark,0,0,0,1,1,monster?1.6:1,0,Math.PI/2);w.cyl(dark,0,0,0,rad*.88,rad*.88,monster?.4:.25,0,Math.PI/2,20);w.cyl(monster||tractor?'#f0bd57':'#d4d5bd',side*(monster?.28:.18),0,0,rad*.57,rad*.57,.07,0,Math.PI/2,20);w.cyl('#7d8a84',side*(monster?.32:.22),0,0,rad*.24,rad*.24,.08,0,Math.PI/2,12);
