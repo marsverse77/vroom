@@ -46,7 +46,12 @@ jobs:
           profile: pixel_6
           disable-animations: true
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
-          script: gradle -p android :app:connectedDebugAndroidTest
+          # Fixed functional-test resolution keeps software rendering bounded.
+          # This is not a physical-device performance benchmark.
+          script: |
+            adb shell wm size 540x960
+            adb shell wm density 160
+            gradle -p android :app:connectedDebugAndroidTest || (adb logcat -d > android/app/build/reports/androidTests/connected/webview-log.txt; exit 1)
       - uses: actions/upload-artifact@v4
         if: always()
         with:
