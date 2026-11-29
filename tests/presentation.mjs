@@ -6,6 +6,13 @@ const browser=await chromium.launch({headless:true,executablePath:'/Applications
 const page=await browser.newPage({viewport:{width:1280,height:720}}),errors=[],report={physicalAndroid:false,worlds:[],snapshots:[],profiles:[]};
 page.on('pageerror',e=>errors.push(e.message));page.on('console',m=>{if(m.type()==='error')errors.push(m.text());});page.on('response',r=>{if(r.status()>=400)errors.push(`${r.status()} ${r.url()}`);});
 await page.goto('http://127.0.0.1:4173/');
+// Compare each location with the same effects enabled. Auto is allowed to
+// turn shading off at low display cadences and is exercised in the profiles below.
+await page.evaluate(async()=>{
+ const {world}=window.vroomQA.get();
+ world.setQuality('high');
+ await world.setAO(true);
+});
 for(let i=0;i<20;i++){
  await page.evaluate(i=>{const q=window.vroomQA;q.select(0,i);return q.start();},i);await page.waitForTimeout(650);
  await page.evaluate(()=>{const q=window.vroomQA;q.warp(180);q.ready();});await page.waitForTimeout(250);

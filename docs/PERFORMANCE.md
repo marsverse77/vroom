@@ -19,6 +19,10 @@
 
 Twenty simulation and mesh tests cover all 400 car and circuit combinations, the staggered launch, side impacts, nose-to-tail following and continued steering into the edge of the road. The seven rivals accelerate from rest and the player receives a collision effect when the sides of two moving cars close on each other. The front and rear spacing checks resolve contact without triggering an effect.
 
+The five browser viewport flows passed, including dragging across the wheel while boosting and releasing both controls. The natural Seaside lap finished in 75.95 race seconds with three jump rewards. All twenty worlds passed the fixed-quality effects check. The Android 15 emulator drove through the first star in the packaged game and exercised the speed display, pause, resume and Back.
+
+In the final 844 × 390 desktop Chrome check, 150 blank WebGL frames and 150 frames of a natural eight-car Seaside start both averaged 33.33 ms, with 33.4 ms at the 95th percentile. Across the separate Eco, Auto and High samples, desktop mean frame intervals were 33.33–33.68 ms. These measurements describe this desktop session. Physical Android frame timing remains unmeasured.
+
 ## Original 1.0 measurements
 
 Final desktop browser checks used Chrome on macOS with `ANGLE (Apple, ANGLE Metal Renderer: Apple M5, Unspecified Version)`. At 1280 × 800 CSS pixels and device scale factor 1, roughly 6.5-second samples per preset averaged 16.67–16.79 ms; the 95th percentile was 16.7–16.8 ms. The maximum observed coastal sample was 274 draw calls and 307,353 triangles across all graphics passes, including SSAO and bloom. Twenty circuit snapshots ranged from 104–336 draw calls and 94,279–370,803 triangles, with eight chunks in every snapshot. These are observed samples, not worst-case limits for a whole game. The added AO/depth/shadow passes increase submitted geometry compared with direct rendering.
