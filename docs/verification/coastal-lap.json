@@ -1,11 +1,11 @@
 {
-  "fullLapWallSeconds": 95.72,
+  "fullLapWallSeconds": 96.656,
   "jumpAwards": 3,
   "impacts": 1,
   "final": {
     "screen": "victory",
     "paused": false,
-    "countdown": -0.016499999999997128,
+    "countdown": -0.016599999999997964,
     "car": "zip",
     "track": "beach",
     "race": {
@@ -25,16 +25,21 @@
     "graphics": {
       "fps": 60,
       "frameMs": 16.7,
-      "drawCalls": 14,
-      "triangles": 25442,
+      "drawCalls": 25,
+      "triangles": 48878,
       "chunks": 0,
       "pixelRatio": 1,
-      "geometries": 12,
-      "textures": 19,
-      "ssao": false
+      "geometries": 13,
+      "textures": 31,
+      "ssao": false,
+      "bloom": true,
+      "dof": false,
+      "msaa": 4,
+      "lighting": "Garage",
+      "shadowMap": 1024
     },
     "samples": 3600,
-    "meanFrameMs": 16.665999999999144
+    "meanFrameMs": 16.67986111111022
   },
   "errors": []
 }

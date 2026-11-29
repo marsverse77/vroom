@@ -42,6 +42,7 @@ VITE_QA=1 pnpm exec vite build --outDir ../qa-dist
 pnpm exec vite preview --outDir ../qa-dist --port 4173
 VROOM_URL=http://127.0.0.1:4173/ pnpm test:e2e
 VROOM_URL=http://127.0.0.1:4173/ node tests/race-flow.mjs
+node tests/presentation.mjs
 ```
 
 Install Playwright's Chromium if Chrome is not installed. The included render-review helpers currently target Chrome on macOS. Browser reports and screenshots are saved to ignored `test-results/`. QA state-changing hooks are excluded from production; the read-only `window.vroomDiagnostics()` remains available for device profiling. Android instrumentation checks the packaged offline game, WebGL startup, selection/race flow, pause/resume and native Back behavior.
@@ -50,7 +51,7 @@ Install Playwright's Chromium if Chrome is not installed. The included render-re
 
 Asphalt 9 informs the sense of speed, nitro and jump cinematics. Talking Tom Hero Dash informs the saturated matte palette, tactile controls and friendly shapes. Characters, scenery, UI art and geometry are original; neither reference game's assets are distributed.
 
-Cars were hand-modeled from generated front, side, rear and top reference sheets. Image generation does not automatically reconstruct production meshes. The roads, landmarks and environments use custom geometry, painted materials and repeatable authored route beats. See [location guide](docs/LOCATIONS.md) and [art prompts](docs/art-direction/PROMPTS.md).
+Cars were hand-modeled from generated front, side, rear and top reference sheets. Image generation does not automatically reconstruct production meshes. The roads, landmarks and environments use custom geometry, painted materials and repeatable authored route beats. See the [location guide](docs/LOCATIONS.md), [lighting and photo camera](docs/LIGHTING.md), [art prompts](docs/art-direction/PROMPTS.md), and [sky generation prompts](docs/art-direction/SKY-PROMPTS.md).
 
 Physics is intentionally assisted and path-based, not a general rigid-body simulator. Vehicles cannot overturn or leave the route. Collisions create opposing impulses, recoverable speed loss, wobble and pooled effects. Debris is decorative. Jump height follows an arcade ballistic arc relative to the road; effects never block navigation or require a dismissal.
 
