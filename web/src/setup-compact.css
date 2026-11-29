@@ -1,0 +1,72 @@
+/* Keep the middle of a short screen open for the 3D car. */
+@media (orientation: landscape) and (max-height: 400px) {
+  .game-home-top {
+    padding: max(6px, env(safe-area-inset-top)) max(14px, env(safe-area-inset-right)) 0 max(14px, env(safe-area-inset-left));
+  }
+  .game-home-top .brand {width: 115px;}
+  .game-home-top .icon-button {height: 44px; width: 44px; min-width: 44px;}
+  .game-home .home-world-ribbon {top: max(56px, calc(env(safe-area-inset-top) + 50px)); padding: 4px 20px; font-size: 16px;}
+  .home-world-ribbon span, .home-buddy-name p, .hub-note {display: none;}
+  .hub-side {top: 28%; gap: 8px;}
+  .game-home-bottom {bottom: max(8px,env(safe-area-inset-bottom)); gap: 10px;}
+  .game-home .go-button {width: 112px; height: 66px;}
+  .go-button>span {font-size: 44px;}
+  .go-button small {margin-top: 3px; font-size: 8px;}
+  .game-home .dock-tile {width: 68px; height: 55px; padding: 3px;}
+  .dock-tile .track-art, .dock-tile .decal-icon {height: 31px;}
+  .dock-tile small {font-size: 7px; margin-top: 1px;}
+  .home-buddy-name {bottom: calc(max(8px,env(safe-area-inset-bottom)) + 71px);}
+  .home-buddy-name h1 {font-size: 22px;}
+
+  .garage .topbar {height: calc(50px + env(safe-area-inset-top)); padding: env(safe-area-inset-top) 12px 0;}
+  .garage .icon-button {width: 44px; min-width: 44px; height: 44px;}
+  .garage-heading, .garage-footer>span, .garage .buddy-info>p,
+  .garage .buddy-info .eyebrow, .garage .buddy-trait, .garage .stat-row {display: none;}
+  .garage .buddy-info {top: calc(56px + env(safe-area-inset-top)); right: max(10px, env(safe-area-inset-right)); bottom: auto; width: auto; padding: 4px 10px;}
+  .garage .buddy-info h2 {font-size: 18px; margin: 0;}
+  .garage .buddy-info h2 span {display: none;}
+  .garage-bottom {
+    display: grid;
+    grid-template-columns: minmax(0,1fr) clamp(126px, 22vw, 165px);
+    align-items: center;
+    gap: 4px 8px;
+    padding: 8px max(9px,env(safe-area-inset-right)) max(8px,env(safe-area-inset-bottom)) max(9px,env(safe-area-inset-left));
+    background: linear-gradient(#edf2e8eb,#e5eddf);
+  }
+  .garage-footer {grid-column: 2; grid-row: 1 / 3; padding: 0;}
+  .garage-footer .button {width: 100%; min-height: 54px; font-size: 14px; padding: 8px; white-space: normal; gap: 4px; line-height: 1.18;}
+  .garage-footer .button span {font-size: 15px;}
+  #game[data-screen="paint"] #world {transform: translateY(-5%);}
+  .garage .carousel {grid-column: 1; grid-row: 1 / 3; gap: 7px; padding: 2px 3px 5px;}
+  .garage .car-card {flex-basis: 80px; border-radius: 10px;}
+  .garage .car-card>span {padding: 2px; font-size: 10px;}
+  .garage .paint-bar, .garage .sticker-picker {
+    grid-column: 1;
+    display: flex;
+    flex-wrap: nowrap;
+    justify-content: flex-start;
+    gap: 4px;
+    min-height: 0;
+    margin: 0;
+    padding: 3px 4px;
+    overflow-x: auto;
+    scrollbar-width: thin;
+    pointer-events: auto;
+  }
+  .garage .paint, .garage .sticker-picker button {width: 44px; height: 44px; flex: 0 0 44px;}
+  .garage .paint.selected {outline-offset: 0;}
+  .garage .paint-name, .garage .sticker-picker>span {display: none;}
+}
+
+@media (orientation: portrait) and (max-height: 660px) and (max-width: 400px) {
+  .game-home-top .brand {width: 134px;}
+  #game[data-screen="paint"] #world {transform: translateY(-16%);}
+  .garage-heading, .garage-footer>span {display: none;}
+  .garage .buddy-info {top: 76px; bottom: auto; right: 12px; padding: 7px 12px;}
+  .garage-bottom {padding: 7px 12px max(12px,env(safe-area-inset-bottom));}
+  .garage .paint-bar, .garage .sticker-picker {display: grid; grid-template-columns: repeat(4,44px); gap: 5px 9px; justify-content: center; margin: 0; padding: 4px;}
+  .garage .paint, .garage .sticker-picker button {width: 44px; height: 44px;}
+  .garage .paint-name {grid-column: 1 / -1; height: 16px; font-size: 12px;}
+  .garage-footer {padding-top: 5px;}
+  .garage-footer .button {min-height: 48px; padding: 10px;}
+}

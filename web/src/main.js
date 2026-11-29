@@ -1,4 +1,6 @@
 import './style.css';
+import './track-picker.css';
+import './setup-compact.css';
 import './race-ui.css';
 import { CARS,PAINTS,TRACKS } from './content.js';
 import { World } from './world.js';
@@ -9,7 +11,7 @@ import { Sound } from './audio.js';
 import { createStarFeedback } from './star-pickups.js';
 import { readSave,writeSave } from './storage.js';
 const ui=document.querySelector('#ui'),canvas=document.querySelector('#world'),game=document.querySelector('#game'),toastEl=document.querySelector('#toast');
-const save=readSave(),sound=new Sound();sound.enabled=save.settings.sound;let world=null,screen='home',race=null,track=null,paused=false,countdown=0,elapsed=0,last=0,accumulator=0,toastTime=0,preparing=false,settingsBack='home',fpsHistory=[],jumpFreeze=0,jumpPopup=0;
+const save=readSave(),sound=new Sound();sound.enabled=save.settings.sound;let world=null,screen='home',race=null,track=null,paused=false,countdown=0,elapsed=0,last=0,accumulator=0,toastTime=0,screenVersion=0,settingsBack='home',fpsHistory=[],jumpFreeze=0,jumpPopup=0;
 const keys=new Set(),pointers=new Map(),thumbs=new Map(CARS.map((c,i)=>[i,`./cars/${c.id}.webp`]));let hud={};
 const icon=(name)=>({arrow:'➜',back:'‹',play:'▶',star:'★',boost:'ϟ',pause:'Ⅱ',settings:'⚙',sound:'♫',flag:'⚑',check:'✓',home:'⌂',cup:'♜'}[name]||name);
 const controlIcon=name=>`<svg class="control-icon" viewBox="0 0 64 64" aria-hidden="true">${({pause:'<rect x="13" y="10" width="14" height="44" rx="3"/><rect x="37" y="10" width="14" height="44" rx="3"/>'})[name]}</svg>`;
@@ -28,7 +30,7 @@ function clearDrivingControls(){
  hud.wheel?.reset();
  for(const el of ui.querySelectorAll('[data-control].pressed'))el.classList.remove('pressed');
 }
-function setScreen(next){screen=next;jumpFreeze=0;jumpPopup=0;clearDrivingControls();hud={};game.dataset.screen=next;game.classList.remove('at-speed','boosting','jumping','photo-moment','shutter','is-paused');world?.setPaused(false);sound.update(0,false,false);}
+function setScreen(next){screenVersion++;screen=next;jumpFreeze=0;jumpPopup=0;clearDrivingControls();hud={};game.dataset.screen=next;game.classList.remove('at-speed','boosting','jumping','photo-moment','shutter','is-paused');world?.setPaused(false);sound.update(0,false,false);}
 function home(){setScreen('home');race=null;paused=false;if(!ensureWorld())return;canvas.style.visibility='visible';world.decal=save.decal||0;world.garage(CARS[save.car],PAINTS[save.paint].color);const completed=Object.keys(save.records).length,car=CARS[save.car],t=TRACKS[save.track];
  ui.innerHTML=`<section class="game-home"><header class="game-home-top"><div class="stamp-badge"><span class="decal-icon" style="background-position:33.333% 100%"></span><b>${completed}<small>/20</small></b></div>${brand()}${btn('⚙','settings','icon-button','aria-label="Settings"')}</header><div class="home-world-ribbon">${t.name}<span>YOUR NEXT ADVENTURE</span></div><div class="hub-side hub-left">${btn(`<img src="${thumbs.get(save.car)}" alt=""><b>BUDDIES</b>`,'cars','hub-tile')}${btn('<span class="paint-bubbles"><i></i><i></i><i></i></span><b>PAINT</b>','paint','hub-tile')}</div><div class="hub-side hub-right">${btn(`${sprite(t)}<b>WORLDS</b>`,'tracks','hub-tile')}${btn('<span class="decal-icon" style="background-position:33.333% 100%"></span><b>20 ADVENTURES</b>','tracks','hub-tile')}</div><div class="home-buddy-name"><h1>${car.name}</h1><p>${car.tag}</p></div><footer class="game-home-bottom">${btn('<span class="decal-icon" style="background-position:0 0"></span><small>MY BUDDY</small>','cars','dock-tile buddy-dock')}${btn('<span>GO!</span><small>LET’S PLAY</small>','cars','go-button','aria-label="GO! Let’s play"')}${btn(`${sprite(t)}<small>ADVENTURES</small>`,'tracks','dock-tile world-dock')}</footer><div class="hub-note">20 buddies · 20 worlds · One big adventure</div></section>`;
 }
@@ -36,17 +38,87 @@ function garage(which='cars'){if(!ensureWorld())return;setScreen(which);canvas.s
  ui.innerHTML=`<section class="garage">${header(which==='cars'?'Meet your buddy':'Make it yours',which==='cars'?'home':'cars',which==='cars'?1:2)}<div class="garage-heading"><div class="eyebrow">${which==='cars'?'20 FRIENDS. ONE BIG ADVENTURE.':'A LITTLE COLOR. A LOT OF YOU.'}</div><h1>${which==='cars'?'Pick your<br> <em>racing buddy.</em>':'Pick your<br> <em>happy color.</em>'}</h1></div><aside class="buddy-info"><span class="eyebrow">${String(save.car+1).padStart(2,'0')} / 20 BUDDIES</span><h2>${car.name}<span>♥</span></h2><p>${car.tag}</p><div class="buddy-trait">${car.trait}</div><div class="stat-row"><span>Smiles</span><b>★★★★★</b></div><div class="stat-row"><span>Adventure</span><b>★★★★★</b></div></aside><div class="garage-bottom">${which==='cars'?`<div class="carousel" aria-label="Choose a car">${CARS.map((c,i)=>`<button class="car-card ${i===save.car?'selected':''}" data-action="car" data-index="${i}" aria-label="Choose ${c.name}, ${c.kind}" aria-pressed="${i===save.car}"><img data-car-image="${i}" src="${thumbs.get(i)||'./art/coast.webp'}" alt="${c.name}"><span>${c.name}</span>${i===save.car?'<i>✓</i>':''}</button>`).join('')}</div>`:`<div class="paint-bar" aria-label="Choose paint">${PAINTS.map((p,i)=>`<button class="paint ${i===save.paint?'selected':''}" data-action="paint-color" data-index="${i}" style="--paint:${p.color}" aria-label="${p.name}" aria-pressed="${i===save.paint}">${i===save.paint?'✓':''}</button>`).join('')}<span class="paint-name">${PAINTS[save.paint].name}</span></div><div class="sticker-picker"><span>MAKE YOUR MARK</span>${Array.from({length:8},(_,i)=>`<button data-action="sticker" data-index="${i}" class="${(save.decal||0)===i?'selected':''}" aria-label="Racing sticker ${i+1}"><span class="decal-icon" style="background-position:${i%4*100/3}% ${Math.floor(i/4)*100}%"></span></button>`).join('')}</div>`}<div class="garage-footer"><span>${which==='cars'?'Every buddy is ready to race. No unlocking needed.':'Looking good, buddy. The road is waiting!'}</span>${btn(which==='cars'?`THAT’S MY BUDDY <span>➜</span>`:`LET’S ADVENTURE <span>➜</span>`,which==='cars'?'paint':'tracks','button primary')}</div></div></section>`;
  if(which==='cars'){document.querySelector('.car-card.selected')?.scrollIntoView({block:'nearest',inline:'center'});}
 }
-let trackFilter='all';
-function tracks(){setScreen('tracks');canvas.style.visibility='hidden';if(world)world.clear();const t=TRACKS[save.track];
- ui.innerHTML=`<section class="track-screen">${header('Choose your adventure','paint',3)}<div class="track-layout"><div class="track-browser"><div class="section-heading"><div><div class="eyebrow">20 WORLDS. ENDLESS WONDER.</div><h1>Oh, the places<br><em>we’ll vroom.</em></h1></div><div class="filter-tabs">${[['all','All worlds'],['earth','On Earth'],['magic','Out of this world']].map(([id,name])=>btn(name,'filter',`filter ${trackFilter===id?'active':''}`,`data-filter="${id}"`)).join('')}</div></div><div class="track-grid">${TRACKS.filter(t=>trackFilter==='all'||(trackFilter==='magic'?[2,8,9,11,17,18,19].includes(t.index):![2,8,9,11,17,18,19].includes(t.index))).map(t=>`<button class="track-card ${t.index===save.track?'selected':''}" data-action="track" data-index="${t.index}" aria-label="Choose ${t.name}" aria-pressed="${t.index===save.track}">${sprite(t)}<span class="track-number">${String(t.index+1).padStart(2,'0')}</span>${save.records[t.id]?'<span class="stamp">★</span>':''}<div><b>${t.name}</b><small>${t.badge}</small></div></button>`).join('')}</div></div><aside class="track-detail">${sprite(t,'detail-art')}<div class="detail-body"><span class="eyebrow">ADVENTURE ${String(t.index+1).padStart(2,'0')}</span><h2>${t.name}</h2><p>${t.description}</p><div class="track-facts"><span><b>${(t.length/1000).toFixed(1)}<small>km</small></b>Big loop</span><span><b>1</b>Happy lap</span><span><b>${RACER_COUNT-1}</b>Race buddies</span></div><svg class="track-map" viewBox="0 0 200 150" aria-label="Circuit map">${mapMarkup(t)}</svg><div class="ready-buddy"><span class="color-dot" style="background:${PAINTS[save.paint].color}"></span><span>${CARS[save.car].name} is ready!</span>${save.records[t.id]?`<b>★ ${timeText(save.records[t.id].time)}</b>`:''}</div>${btn('LET’S RACE <span>➜</span>','race','button primary')}</div></aside></div></section>`;
+let trackFilter='all', trackBack='paint', trackScroll=0;
+const magicTracks=new Set([2,8,9,11,17,18,19]);
+const trackFilters=[['all','All worlds'],['earth','On Earth'],['magic','Out of this world']];
+
+function trackCards(){
+ const matching=TRACKS.filter(t=>trackFilter==='all'||magicTracks.has(t.index)===(trackFilter==='magic'));
+ return matching.map(t=>{
+  const selected=t.index===save.track;
+  return `<button class="track-card ${selected?'selected':''}" data-action="track" data-index="${t.index}" aria-label="Choose ${t.name}" aria-pressed="${selected}">
+   ${sprite(t)}<span class="track-number">${String(t.index+1).padStart(2,'0')}</span>
+   ${save.records[t.id]?'<span class="stamp">★</span>':''}
+   <div><b>${t.name}</b><small>${t.badge}</small></div></button>`;
+ }).join('');
+}
+
+function updateTrackPreview(){
+ const t=TRACKS[save.track], car=CARS[save.car], record=save.records[t.id];
+ const artPosition=`${t.index%5*25}% ${Math.floor(t.index/5)*100/3}%`;
+ ui.querySelector('.start-track-art').style.backgroundPosition=artPosition;
+ ui.querySelector('#selected-track-name').textContent=t.name;
+ ui.querySelector('#selected-buddy').textContent=`${car.name} · ${(t.length/1000).toFixed(1)} km`;
+ ui.querySelector('.track-detail').innerHTML=`${sprite(t,'detail-art')}
+  <div class="detail-body"><span class="eyebrow">ADVENTURE ${String(t.index+1).padStart(2,'0')}</span>
+  <h2>${t.name}</h2><p>${t.description}</p>
+  <div class="track-facts"><span><b>${(t.length/1000).toFixed(1)}<small>km</small></b>Big loop</span>
+   <span><b>1</b>Happy lap</span><span><b>${RACER_COUNT-1}</b>Race buddies</span></div>
+  <svg class="track-map" viewBox="0 0 200 150" aria-label="Circuit map">${mapMarkup(t)}</svg>
+  ${record?`<div class="ready-buddy">★ Personal best &nbsp; ${timeText(record.time)}</div>`:''}</div>`;
+}
+
+function selectTrack(button){
+ if(save.track===Number(button.dataset.index))return;
+ const previous=ui.querySelector('.track-card.selected');
+ if(previous){previous.classList.remove('selected');previous.setAttribute('aria-pressed','false');}
+ save.track=Number(button.dataset.index);
+ button.classList.add('selected');
+ button.setAttribute('aria-pressed','true');
+ persist();
+ // Replacing the grid here also replaces its scroll position and keyboard focus.
+ updateTrackPreview();
+}
+
+function changeTrackFilter(filter){
+ if(filter===trackFilter)return;
+ trackFilter=filter;
+ for(const button of ui.querySelectorAll('.filter')){
+  const active=button.dataset.filter===filter;
+  button.classList.toggle('active',active);
+  button.setAttribute('aria-pressed',String(active));
+ }
+ ui.querySelector('.track-grid').innerHTML=trackCards();
+ ui.querySelector('.track-browser').scrollTop=0;
+}
+
+function tracks(){
+ if(screen==='home'||screen==='paint')trackBack=screen;
+ const returning=screen==='loading'||screen==='error';
+ if(!returning){trackFilter='all';trackScroll=0;}
+ setScreen('tracks');canvas.style.visibility='hidden';world?.clear();
+ ui.innerHTML=`<section class="track-screen">${header('Choose your adventure',trackBack,3)}
+  <div class="track-layout"><div class="track-browser">
+   <div class="section-heading"><div><div class="eyebrow">20 WORLDS. ENDLESS WONDER.</div><h1>Oh, the places<br><em>we’ll vroom.</em></h1></div>
+    <div class="filter-tabs">${trackFilters.map(([id,name])=>btn(name,'filter',`filter ${trackFilter===id?'active':''}`,`data-filter="${id}" aria-pressed="${trackFilter===id}"`)).join('')}</div></div>
+   <div class="track-grid">${trackCards()}</div></div><aside class="track-detail" aria-label="Circuit details"></aside></div>
+  <footer class="track-start-bar"><div class="start-selection" aria-live="polite">
+   <span class="start-track-art track-art" aria-hidden="true"></span>
+   <div><strong id="selected-track-name"></strong><small id="selected-buddy"></small></div></div>
+   ${btn('START RACE <span aria-hidden="true">➜</span>','race','button primary start-race','aria-label="Start race"')}
+  </footer></section>`;
+ updateTrackPreview();
+ if(returning)ui.querySelector('.track-browser').scrollTop=trackScroll;
 }
 function mapMarkup(theme){const tr=createTrack(theme),points=tr.frames.filter((_,i)=>i%8===0).map(f=>f.p),xs=points.map(p=>p.x),zs=points.map(p=>p.z),minX=Math.min(...xs),minZ=Math.min(...zs),scale=Math.min(175/(Math.max(...xs)-minX),125/(Math.max(...zs)-minZ)),path=points.map(p=>`${((p.x-minX)*scale+12).toFixed(1)},${((p.z-minZ)*scale+12).toFixed(1)}`).join(' ');return `<polyline points="${path} ${path.split(' ')[0]}" fill="none" stroke="#c4d7d6" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/><polyline points="${path} ${path.split(' ')[0]}" fill="none" stroke="${theme.accent}" stroke-width="4" stroke-linejoin="round"/>`;}
 async function startRace(){
- if(!ensureWorld())return;setScreen('loading');canvas.style.visibility='hidden';
+ if(screen==='loading'||!ensureWorld())return;
+ if(screen==='tracks')trackScroll=ui.querySelector('.track-browser').scrollTop;
+ setScreen('loading');const request=screenVersion;canvas.style.visibility='hidden';
  ui.innerHTML=`<section class="loading"><img src="./art/logo.webp" alt="Vroom Buddies"><div class="spinner"></div><h2>Getting your adventure ready…</h2><p>You steer. Your buddy does the driving.</p>${btn('Back to adventures','tracks','button secondary')}</section>`;
- await new Promise(r=>setTimeout(r,60));if(screen!=='loading')return;
- try{await world.prepareRivals();if(screen!=='loading')return;track=createTrack(TRACKS[save.track],Math.floor(Math.random()*0x100000000));race=new Race(track,CARS[save.car]);world.race(track,CARS[save.car],PAINTS[save.paint].color);setScreen('race');canvas.style.visibility='visible';paused=false;countdown=3.3;accumulator=0;sound.start();renderRaceUI();}
- catch(error){console.error(error);setScreen('error');ui.innerHTML=`<section class="error panel"><h1>A little pit stop</h1><p>This adventure could not start. You can try again or choose another world.</p>${btn('Try again','race','button primary')}${btn('Choose a world','tracks','button secondary')}${btn('Home','home','text-button')}</section>`;}
+ await new Promise(r=>setTimeout(r,60));if(request!==screenVersion)return;
+ try{await world.prepareRivals();if(request!==screenVersion)return;track=createTrack(TRACKS[save.track],Math.floor(Math.random()*0x100000000));race=new Race(track,CARS[save.car]);world.race(track,CARS[save.car],PAINTS[save.paint].color);setScreen('race');canvas.style.visibility='visible';paused=false;countdown=3.3;accumulator=0;sound.start();renderRaceUI();}
+ catch(error){if(request!==screenVersion)return;console.error(error);setScreen('error');ui.innerHTML=`<section class="error panel"><h1>A little pit stop</h1><p>This adventure could not start. You can try again or choose another world.</p>${btn('Try again','race','button primary')}${btn('Choose a world','tracks','button secondary')}${btn('Home','home','text-button')}</section>`;}
 }
 function renderRaceUI(){
  const windSide='<div class="wind-side"><i></i><i></i><i></i><i></i></div>';
@@ -62,14 +134,24 @@ function finish(){setScreen('victory');const t=track.theme,previous=save.records
 }
 function settings(){if(screen==='race')pause();settingsBack=screen;const s=save.settings;ui.insertAdjacentHTML('beforeend',`<div class="modal-shade" id="settings-modal"><section class="panel settings-panel"><div class="settings-title"><div><span class="eyebrow">MAKE YOURSELF COMFORTABLE</span><h2>Pit-stop settings</h2></div>${btn('×','close-settings','icon-button','aria-label="Close settings"')}</div><label class="setting-row"><span><b>Happy sounds</b><small>Engine, stars, and celebration</small></span><input type="checkbox" id="sound-setting" ${s.sound?'checked':''}></label><label class="setting-row"><span><b>Gentle camera</b><small>Less motion and no speed flashes</small></span><input type="checkbox" id="motion-setting" ${s.reduced?'checked':''}></label><label class="setting-row"><span><b>Graphics</b><small>Auto adjusts to keep things smooth</small></span><select id="quality-setting"><option value="auto" ${s.quality==='auto'?'selected':''}>Auto</option><option value="eco" ${s.quality==='eco'?'selected':''}>Battery saver</option><option value="high" ${s.quality==='high'?'selected':''}>Extra pretty</option></select></label><label class="setting-row"><span><b>Extra soft shading</b><small>Adds depth; Auto reduces it when needed</small></span><input type="checkbox" id="ao-setting" ${s.ao?'checked':''}></label><div class="help-note"><b>How to play</b><p>Hold either side of the wheel to steer, or slide your thumb across it. Hold BOOST for a burst of speed. Your buddy accelerates and follows the road automatically.</p><small>Keyboard: ← → or A D · Space to boost · Esc to pause</small></div>${btn('ALL SET ✓','close-settings','button primary')}</section></div>`);}
 function applySettings(){save.settings.sound=document.querySelector('#sound-setting').checked;save.settings.reduced=document.querySelector('#motion-setting').checked;save.settings.quality=document.querySelector('#quality-setting').value;save.settings.ao=document.querySelector('#ao-setting').checked;sound.enabled=save.settings.sound;persist();if(world){world.reduced=save.settings.reduced;world.setQuality(save.settings.quality);world.setAO(save.settings.ao).catch(()=>toast('Extra shading is unavailable on this device.'));}document.querySelector('#settings-modal')?.remove();}
-ui.addEventListener('click',e=>{const b=e.target.closest('[data-action]');if(!b)return;const a=b.dataset.action,i=+b.dataset.index;sound.start();sound.note(480,.04);switch(a){case 'home':home();break;case 'reload':location.reload();break;case 'cars':garage();break;case 'paint':garage('paint');break;case 'car':save.car=i;save.decal=[0,0,7,0,4,4,3,1,2,4,0,0,7,0,5,5,4,5,4,7][i];save.paint=[0,2,4,1,3,6,0,3,2,6,1,3,5,4,0,3,2,1,2,5][i];persist();garage();break;case 'sticker':save.decal=i;persist();garage('paint');break;case 'paint-color':save.paint=i;persist();garage('paint');break;case 'tracks':paused=false;tracks();break;case 'feature':save.track=i;persist();garage();break;case 'track':save.track=i;persist();tracks();break;case 'filter':trackFilter=b.dataset.filter;tracks();break;case 'race':case 'restart':startRace();break;case 'pause':pause();break;case 'resume':resume();break;case 'next':save.track=(save.track+1)%TRACKS.length;persist();tracks();break;case 'settings':settings();break;case 'close-settings':applySettings();break;}});
+ui.addEventListener('click',e=>{const b=e.target.closest('[data-action]');if(!b)return;const a=b.dataset.action,i=+b.dataset.index;sound.start();sound.note(480,.04);switch(a){case 'home':home();break;case 'reload':location.reload();break;case 'cars':garage();break;case 'paint':garage('paint');break;case 'car':save.car=i;save.decal=[0,0,7,0,4,4,3,1,2,4,0,0,7,0,5,5,4,5,4,7][i];save.paint=[0,2,4,1,3,6,0,3,2,6,1,3,5,4,0,3,2,1,2,5][i];persist();garage();break;case 'sticker':save.decal=i;persist();garage('paint');break;case 'paint-color':save.paint=i;persist();garage('paint');break;case 'tracks':paused=false;tracks();break;case 'feature':save.track=i;persist();garage();break;case 'track':selectTrack(b);break;case 'filter':changeTrackFilter(b.dataset.filter);break;case 'race':case 'restart':startRace();break;case 'pause':pause();break;case 'resume':resume();break;case 'next':save.track=(save.track+1)%TRACKS.length;persist();tracks();break;case 'settings':settings();break;case 'close-settings':applySettings();break;}});
 ui.addEventListener('pointerdown',e=>{const b=e.target.closest('[data-control]');if(!b||paused||screen!=='race')return;e.preventDefault();b.setPointerCapture(e.pointerId);pointers.set(e.pointerId,b.dataset.control);b.classList.add('pressed');sound.start();});
 function release(e){pointers.delete(e.pointerId);e.target.closest('[data-control]')?.classList.remove('pressed');}
 ui.addEventListener('pointerup',release);ui.addEventListener('pointercancel',release);ui.addEventListener('lostpointercapture',release);
-window.addEventListener('keydown',e=>{if(['ArrowLeft','ArrowRight',' ','ArrowUp','ArrowDown'].includes(e.key)&&screen==='race')e.preventDefault();keys.add(e.key.toLowerCase());if(e.key==='Escape'&&!e.repeat){if(document.querySelector('#settings-modal'))applySettings();else if(screen==='race')paused?resume():pause();else if(screen==='paint')garage();else if(screen==='tracks')garage('paint');else home();}});
+window.addEventListener('keydown',e=>{if(['ArrowLeft','ArrowRight',' ','ArrowUp','ArrowDown'].includes(e.key)&&screen==='race')e.preventDefault();keys.add(e.key.toLowerCase());if(e.key==='Escape'&&!e.repeat)goBack();});
 window.addEventListener('keyup',e=>keys.delete(e.key.toLowerCase()));window.addEventListener('blur',()=>{clearDrivingControls();if(screen==='race')pause();});document.addEventListener('visibilitychange',()=>{if(document.hidden){clearDrivingControls();if(screen==='race')pause();sound.update(0,false,false);}last=performance.now();});
 window.addEventListener('resize',()=>world?.resize());canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();pause();toast('A little graphics pit stop. Reopen the game if it does not recover.');});canvas.addEventListener('webglcontextrestored',()=>{if(world&&track&&race){world.race(track,CARS[save.car],PAINTS[save.paint].color);toast('Ready again! Tap Keep vrooming.');}});
-window.vroomNativePause=()=>{if(screen==='race')pause();sound.update(0,false,false);};window.vroomBack=()=>{if(document.querySelector('#settings-modal'))applySettings();else if(screen==='race')paused?home():pause();else if(screen==='home')return false;else home();return true;};
+function goBack(){
+ if(document.querySelector('#settings-modal'))applySettings();
+ else if(screen==='race')paused?home():pause();
+ else if(screen==='loading'||screen==='error')tracks();
+ else if(screen==='tracks')trackBack==='home'?home():garage('paint');
+ else if(screen==='paint')garage();
+ else if(screen==='home')return false;
+ else home();
+ return true;
+}
+window.vroomNativePause=()=>{if(screen==='race')pause();sound.update(0,false,false);};window.vroomBack=goBack;
 function steeringInput(){
  const right=keys.has('arrowright')||keys.has('d'),left=keys.has('arrowleft')||keys.has('a');
  return right||left?Number(right)-Number(left):hud.wheel.steer;
