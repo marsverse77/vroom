@@ -1,0 +1,293 @@
+{
+  "machine": "darwin",
+  "physicalAndroid": false,
+  "viewports": [
+    {
+      "width": 1280,
+      "height": 800,
+      "flow": "home → garage → paint → tracks → race → pause → resume → victory",
+      "passed": true
+    },
+    {
+      "width": 1024,
+      "height": 600,
+      "flow": "home → garage → paint → tracks → race → pause → resume → victory",
+      "passed": true
+    },
+    {
+      "width": 844,
+      "height": 390,
+      "flow": "home → garage → paint → tracks → race → pause → resume → victory",
+      "passed": true
+    },
+    {
+      "width": 390,
+      "height": 844,
+      "flow": "home → garage → paint → tracks → race → pause → resume → victory",
+      "passed": true
+    },
+    {
+      "width": 800,
+      "height": 1280,
+      "flow": "home → garage → paint → tracks → race → pause → resume → victory",
+      "passed": true
+    }
+  ],
+  "profiles": [
+    {
+      "preset": "eco",
+      "samples": 388,
+      "meanFrameMs": 16.794845360824628,
+      "p95FrameMs": 16.7,
+      "maxDrawCalls": 151,
+      "maxTriangles": 163418,
+      "last": {
+        "fps": 60,
+        "frameMs": 16.7,
+        "drawCalls": 108,
+        "triangles": 90895,
+        "chunks": 8,
+        "pixelRatio": 0.85,
+        "geometries": 143,
+        "textures": 27,
+        "ssao": false,
+        "bloom": false,
+        "dof": false,
+        "msaa": true,
+        "lighting": "Peach sunrise",
+        "shadowMap": 0
+      }
+    },
+    {
+      "preset": "auto",
+      "samples": 391,
+      "meanFrameMs": 16.665728900255647,
+      "p95FrameMs": 16.8,
+      "maxDrawCalls": 271,
+      "maxTriangles": 307353,
+      "last": {
+        "fps": 60,
+        "frameMs": 16.7,
+        "drawCalls": 261,
+        "triangles": 271890,
+        "chunks": 8,
+        "pixelRatio": 1,
+        "geometries": 131,
+        "textures": 36,
+        "ssao": true,
+        "bloom": true,
+        "dof": false,
+        "msaa": 4,
+        "lighting": "Peach sunrise",
+        "shadowMap": 1024
+      }
+    },
+    {
+      "preset": "high",
+      "samples": 390,
+      "meanFrameMs": 16.665897435897325,
+      "p95FrameMs": 16.8,
+      "maxDrawCalls": 274,
+      "maxTriangles": 274098,
+      "last": {
+        "fps": 60,
+        "frameMs": 16.6,
+        "drawCalls": 230,
+        "triangles": 219411,
+        "chunks": 8,
+        "pixelRatio": 1,
+        "geometries": 131,
+        "textures": 36,
+        "ssao": true,
+        "bloom": true,
+        "dof": false,
+        "msaa": 4,
+        "lighting": "Peach sunrise",
+        "shadowMap": 1024
+      }
+    }
+  ],
+  "tracks": [
+    {
+      "index": 0,
+      "track": "meadow",
+      "drawCalls": 271,
+      "triangles": 370803,
+      "chunks": 8
+    },
+    {
+      "index": 1,
+      "track": "canyon",
+      "drawCalls": 181,
+      "triangles": 127137,
+      "chunks": 8
+    },
+    {
+      "index": 2,
+      "track": "station",
+      "drawCalls": 201,
+      "triangles": 148509,
+      "chunks": 8
+    },
+    {
+      "index": 3,
+      "track": "city",
+      "drawCalls": 336,
+      "triangles": 349879,
+      "chunks": 8
+    },
+    {
+      "index": 4,
+      "track": "snow",
+      "drawCalls": 206,
+      "triangles": 203146,
+      "chunks": 8
+    },
+    {
+      "index": 5,
+      "track": "beach",
+      "drawCalls": 220,
+      "triangles": 146811,
+      "chunks": 8
+    },
+    {
+      "index": 6,
+      "track": "jungle",
+      "drawCalls": 235,
+      "triangles": 285165,
+      "chunks": 8
+    },
+    {
+      "index": 7,
+      "track": "volcano",
+      "drawCalls": 201,
+      "triangles": 167877,
+      "chunks": 8
+    },
+    {
+      "index": 8,
+      "track": "candy",
+      "drawCalls": 183,
+      "triangles": 94279,
+      "chunks": 8
+    },
+    {
+      "index": 9,
+      "track": "moon",
+      "drawCalls": 221,
+      "triangles": 108693,
+      "chunks": 8
+    },
+    {
+      "index": 10,
+      "track": "autumn",
+      "drawCalls": 104,
+      "triangles": 294961,
+      "chunks": 8
+    },
+    {
+      "index": 11,
+      "track": "rainbow",
+      "drawCalls": 157,
+      "triangles": 193847,
+      "chunks": 8
+    },
+    {
+      "index": 12,
+      "track": "ice",
+      "drawCalls": 153,
+      "triangles": 317861,
+      "chunks": 8
+    },
+    {
+      "index": 13,
+      "track": "pirate",
+      "drawCalls": 191,
+      "triangles": 105455,
+      "chunks": 8
+    },
+    {
+      "index": 14,
+      "track": "dino",
+      "drawCalls": 138,
+      "triangles": 238945,
+      "chunks": 8
+    },
+    {
+      "index": 15,
+      "track": "toy",
+      "drawCalls": 262,
+      "triangles": 214421,
+      "chunks": 8
+    },
+    {
+      "index": 16,
+      "track": "sunset",
+      "drawCalls": 141,
+      "triangles": 154337,
+      "chunks": 8
+    },
+    {
+      "index": 17,
+      "track": "crystal",
+      "drawCalls": 256,
+      "triangles": 150947,
+      "chunks": 8
+    },
+    {
+      "index": 18,
+      "track": "reef",
+      "drawCalls": 215,
+      "triangles": 264601,
+      "chunks": 8
+    },
+    {
+      "index": 19,
+      "track": "galaxy",
+      "drawCalls": 193,
+      "triangles": 95471,
+      "chunks": 8
+    }
+  ],
+  "renderer": "ANGLE (Apple, ANGLE Metal Renderer: Apple M5, Unspecified Version)",
+  "emulatedTouch": {
+    "simultaneousSteeringAndBoost": true,
+    "releasesCleanly": true
+  },
+  "highDensity": [
+    {
+      "preset": "eco",
+      "cssViewport": "844x390",
+      "emulatedDeviceScaleFactor": 3,
+      "samples": 388,
+      "meanFrameMs": 17.009536082474114,
+      "p95FrameMs": 16.7,
+      "maxDrawCalls": 129,
+      "maxTriangles": 117676,
+      "pixelRatio": 0.85
+    },
+    {
+      "preset": "auto",
+      "cssViewport": "844x390",
+      "emulatedDeviceScaleFactor": 3,
+      "samples": 391,
+      "meanFrameMs": 16.665728900255644,
+      "p95FrameMs": 16.8,
+      "maxDrawCalls": 274,
+      "maxTriangles": 256461,
+      "pixelRatio": 1.25
+    },
+    {
+      "preset": "high",
+      "cssViewport": "844x390",
+      "emulatedDeviceScaleFactor": 3,
+      "samples": 391,
+      "meanFrameMs": 16.665984654731346,
+      "p95FrameMs": 16.7,
+      "maxDrawCalls": 256,
+      "maxTriangles": 226813,
+      "pixelRatio": 1.5
+    }
+  ],
+  "errors": []
+}

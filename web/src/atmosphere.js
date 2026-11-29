@@ -1,0 +1,51 @@
+import * as T from 'three';
+
+// One key light and one hemispheric fill per location. The distant painting and
+// moving clouds supply scale without adding shadow lights or volumetric passes.
+const profile=(name,top,horizon,sky,ground,sun,power,direction,cloud,height=240,glow=null)=>({name,top,horizon,sky,ground,sun,power,direction,cloud,height,glow,fill:.92});
+export const LIGHTING={
+ meadow:profile('Breezy morning','#43b9ee','#e5f5d5','#c9eaff','#607857','#fff1ca',2.8,[-48,65,25],0),
+ canyon:profile('Mesa sunset','#7774b5','#ffc18d','#bcc5ef','#685476','#ffbd79',3.15,[-65,35,40],2,330),
+ station:profile('Earthlight orbit','#070d2b','#393969','#8fa8ff','#3a3555','#b9d9ff',2.25,[-45,52,-30],4,280,'#63eaff'),
+ city:profile('Neon blue hour','#28244e','#bc8cab','#b0b8f0','#4a405f','#ffd5ba',1.8,[-38,44,35],2,280,'#ff73da'),
+ snow:profile('Winter morning','#72b9de','#f7ebde','#c4eaff','#647b9e','#fff1d6',3,[-42,58,32],3,320),
+ beach:profile('Peach sunrise','#72c7e4','#ffdab0','#c5e6fa','#697f96','#ffddb1',3.15,[-48,39,32],1,185),
+ jungle:profile('Sun after rain','#55a9b6','#daeac2','#c3e4d9','#486659','#ffe8b3',2.9,[-25,65,40],7,260),
+ volcano:profile('Ember dusk','#62475d','#dc9675','#b0a0c9','#50415b','#ffbb87',2.2,[-55,41,25],5,310,'#ff9c36'),
+ candy:profile('Sugar afternoon','#d298cf','#ffebd7','#ead9f3','#8f6b96','#fff0d2',2.65,[-35,60,30],6,250),
+ moon:profile('Lunar dawn','#17132f','#70648d','#b4b7ec','#67617c','#f5d2b6',2.55,[-65,42,15],4,235,'#b6b4ff'),
+ autumn:profile('Orchard golden hour','#8ab9d1','#ffe0a4','#d5dce4','#72655a','#ffdc9d',3,[-55,43,35],1,220),
+ rainbow:profile('After the shower','#73c4e8','#fbe8e7','#d2e7ff','#8d83ab','#fff2cf',2.65,[-35,66,20],0,250),
+ ice:profile('Aurora twilight','#214c72','#8ed8d0','#9dd9ee','#3c6483','#c5e4ff',2.4,[-45,38,32],3,315,'#8bffdf'),
+ pirate:profile('Sapphire noon','#37b8dc','#dcefd0','#c4e9f0','#597b8a','#fff0c2',3.1,[-35,68,28],0,220),
+ dino:profile('Prehistoric dawn','#7ab8bd','#e6dfa8','#d6e4d2','#61724f','#ffe2a5',2.9,[-55,43,35],7,310),
+ toy:profile('Playroom sunshine','#83c6e2','#fff0ca','#d8eaf1','#817c80','#ffeaca',2.65,[-40,60,30],0,250),
+ sunset:profile('Roadside afterglow','#686994','#f3b2a5','#b8bee8','#75617b','#ffcca8',2.55,[-60,32,35],2,255,'#ffad68'),
+ crystal:profile('Quartz lanterns','#251e42','#786b9d','#c2a8f3','#4d4767','#c6d8ff',1.85,[-30,55,30],4,350,'#bd8dff'),
+ reef:profile('Sun beneath the sea','#278fbb','#7ac8c4','#9be7e1','#457987','#c5fff2',2.1,[-20,75,30],7,260,'#79ffe6'),
+ galaxy:profile('Violet nebula','#171032','#615080','#bfa8ed','#49415e','#f8c9ee',2.1,[-50,48,25],4,320,'#f08bff')
+};
+for(const id of ['station','city','moon','ice','crystal','galaxy'])LIGHTING[id].fill=.8;
+
+function horizonMaterial(map,color){return new T.ShaderMaterial({transparent:true,depthWrite:false,side:T.BackSide,uniforms:{map:{value:map},mist:{value:new T.Color(color)}},vertexShader:'varying vec2 vUv;void main(){vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',fragmentShader:`
+ uniform sampler2D map;uniform vec3 mist;varying vec2 vUv;
+ void main(){vec2 uv=vec2(1.-abs(mod(vUv.x*6.,2.)-1.),vUv.y);vec4 tex=texture2D(map,uv);
+ float topFade=smoothstep(0.,.06,1.-uv.y);
+ float foot=smoothstep(.0,.15,uv.y);tex.rgb=mix(mist,tex.rgb,smoothstep(.07,.32,uv.y));
+ gl_FragColor=vec4(tex.rgb,tex.a*topFade*foot);
+ #include <colorspace_fragment>
+ }`});}
+
+export class Atmosphere extends T.Group{
+ constructor(id,texture){
+  super();this.userData.atmosphere=true;this.profile=LIGHTING[id];this.time=0;this.cloudData=[];this.dummy=new T.Object3D();
+  const p=this.profile,map=texture(`./art/skies/${id}-horizon${id==='beach'?'-v2':''}.webp`);map.wrapS=map.wrapT=T.ClampToEdgeWrapping;const horizon=new T.Mesh(new T.CylinderGeometry(900,900,p.height,96,1,true),horizonMaterial(map,p.horizon));horizon.position.y=p.height*.36-35;horizon.renderOrder=-3;this.add(horizon);if(id==='beach'){const material=new T.ShaderMaterial({transparent:true,depthWrite:false,uniforms:{color:{value:new T.Color('#fff0b6')}},vertexShader:'varying vec2 vUv;void main(){vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',fragmentShader:'varying vec2 vUv;uniform vec3 color;void main(){float r=length(vUv-.5)*2.;float disk=1.-smoothstep(.19,.24,r);float halo=exp(-r*r*7.)*.25;gl_FragColor=vec4(color*(1.+disk),max(disk,halo));}'});const sun=new T.Mesh(new T.PlaneGeometry(140,140),material);sun.position.set(550,40,-650);sun.lookAt(0,0,0);sun.renderOrder=-3;this.add(sun);}
+  const cloudMap=texture(`./art/skies/cloud-${p.cloud}.webp`);cloudMap.wrapS=cloudMap.wrapT=T.ClampToEdgeWrapping;
+  const cloudMaterial=new T.MeshBasicMaterial({map:cloudMap,transparent:true,depthWrite:false,fog:false,opacity:['station','galaxy','crystal','moon','reef'].includes(id)?.38:.83});
+  cloudMaterial.onBeforeCompile=s=>{s.fragmentShader=s.fragmentShader.replace('#include <map_fragment>','#include <map_fragment>\n float edge=min(min(vMapUv.x,1.-vMapUv.x),min(vMapUv.y,1.-vMapUv.y)); diffuseColor.a*=smoothstep(0.,.12,edge);');};
+  this.clouds=new T.InstancedMesh(new T.PlaneGeometry(145,58),cloudMaterial,12);this.clouds.frustumCulled=false;this.clouds.renderOrder=-2;this.add(this.clouds);
+  for(let i=0;i<12;i++)this.cloudData.push({angle:i/12*Math.PI*2+.2*(i%3),height:108+(i%4)*36,scale:.7+(i%3)*.3,speed:.00065+(i%3)*.0002});
+  if(['station','moon','galaxy','ice','crystal','reef'].includes(id)){const pos=[];for(let i=0;i<180;i++){const a=i*2.399963,y=.08+(i%37)/45,r=800*Math.sqrt(1-y*y);pos.push(Math.sin(a)*r,800*y,Math.cos(a)*r);}const geometry=new T.BufferGeometry();geometry.setAttribute('position',new T.Float32BufferAttribute(pos,3));this.stars=new T.Points(geometry,new T.PointsMaterial({color:id==='reef'?'#baffee':'#f3ddff',size:id==='reef'?3:1.7,transparent:true,opacity:.8,depthWrite:false,fog:false}));this.add(this.stars);}
+ }
+ update(camera,time){this.position.copy(camera.position);for(let i=0;i<this.cloudData.length;i++){const c=this.cloudData[i],a=c.angle+time*c.speed,d=this.dummy;d.position.set(Math.sin(a)*650,c.height+Math.sin(time*.025+i)*3,Math.cos(a)*650);d.quaternion.copy(camera.quaternion);d.scale.setScalar(c.scale);d.updateMatrix();this.clouds.setMatrixAt(i,d.matrix);}this.clouds.instanceMatrix.needsUpdate=true;if(this.stars){this.stars.rotation.y=time*.0005;this.stars.material.opacity=.68+Math.sin(time*.45)*.1;}}
+}

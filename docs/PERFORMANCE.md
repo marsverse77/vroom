@@ -1,0 +1,46 @@
+# Graphics, physics and verification
+
+## Budgets and implementation
+
+- One renderer and one canvas. Native browser MSAA on the direct path; supported 4x/2x MSAA in a dedicated HDR scene target on the effects path. Compositor buffers are single-sampled and have no depth. FXAA is available when HDR multisampling is unsupported. Android uses the same offline bundle.
+- At most eight active road chunks, approximately 125 metres each. One new chunk per animation frame during normal driving; distant chunks are removed and their owned geometry/instance resources disposed.
+- Instanced scenery, railings, stars, road boosters and breakables. Near/far prop meshes retain the important silhouettes; opponents use Three.js LOD and are hidden outside the local racing window.
+- Shared materials and a bounded active-world texture cache. Painted road/terrain/architecture/booster maps are 256 × 256 WebP; the two bespoke cliff maps are 512 × 512. Full-size source atlases are documentation only and are not in the APK.
+- Baked shading in painted textures plus approximate object-space occlusion in mesh vertex colors. This is not a ray-traced AO bake. Restrained SSAO uses eight samples at half width and height, is on for new installations, and can be disabled in settings or by Auto.
+- Matte materials, twenty location-specific key/fill palettes and a moving directional light with a 1024 × 1024 soft shadow map. Nearby instanced props receive/cast shadows; distant props keep painted/vertex shading. Generated horizon layers and twelve instanced drifting cloud cards replace distant primitive hills/clouds. Battery Saver disables realtime shadows and post-processing.
+- Quality presets cap pixel ratio at 0.85 / 1.15 / 1.5. Auto samples 180 frames and reduces resolution if average frame time exceeds 23 ms, down to 0.7. Shadows are disabled at the lowest levels; SSAO is disabled after sustained 27 ms frames, and post-processing can be disabled above 30 ms.
+- Quarter-resolution restrained HDR bloom. Half-resolution depth for pause/jump-photo focus; reuse SSAO depth when active. Paused frames render once until settings or size change. No depth blur during ordinary driving.
+- Draw calls and triangles now include every graphics pass in the frame, not just the last pass. The counters are reset once per frame.
+- Fixed 60 Hz simulation with a maximum of six catch-up steps. Simplified route-space contacts, no terrain triangle collision solver. Inputs, jump constraints and collision recovery are tested independently of rendering.
+- Bounded effects: 80 particles, two trail strips, four collision-pop groups, twelve debris pieces and one landing ring. Decorative debris never becomes an obstacle.
+- Native display cutout/system insets plus CSS safe areas and `100dvh`. Navigation remains available in loading, pause, error, settings, selection and victory states.
+
+## Measurements
+
+Final desktop browser checks used Chrome on macOS with `ANGLE (Apple, ANGLE Metal Renderer: Apple M5, Unspecified Version)`. At 1280 × 800 CSS pixels and device scale factor 1, roughly 6.5-second samples per preset averaged 16.67–16.79 ms; the 95th percentile was 16.7–16.8 ms. The maximum observed coastal sample was 274 draw calls and 307,353 triangles across all graphics passes, including SSAO and bloom. Twenty circuit snapshots ranged from 104–336 draw calls and 94,279–370,803 triangles, with eight chunks in every snapshot. These are observed samples, not worst-case limits for a whole game. The added AO/depth/shadow passes increase submitted geometry compared with direct rendering.
+
+A separate desktop Chrome context emulated an 844 × 390 touch viewport at device scale factor 3. Simultaneous held steering and boost, followed by clean release, passed. The measured graphics samples were:
+
+| Preset | Mean frame interval | 95th percentile | Render pixel ratio |
+| --- | --- | --- | --- |
+| eco | 17.01 ms | 16.7 ms | 0.85 |
+| auto | 16.67 ms | 16.8 ms | 1.25 |
+| high | 16.67 ms | 16.7 ms | 1.5 |
+
+All five viewport flows passed: 1280 × 800, 1024 × 600, 844 × 390, 390 × 844 and 800 × 1280. All pause navigation buttons fit without scrolling in the tested layouts. MSAA, SSAO and bloom rendered together successfully. A separate presentation check covers twenty lighting/sky profiles, drifting clouds, pause DoF and jump photos on desktop, short landscape and portrait viewports; projected vehicle bounds must fit and remain below the reward text. Browser page and console errors: zero. A complete coastal lap ran naturally in 96.656 wall-clock seconds and awarded all three jumps; it did not use a finish shortcut. Contact, themed breakable debris, booster, nitro, jump celebration and spin landing checks also passed.
+
+Thirteen deterministic simulation/mesh tests pass, including all 400 car/track combinations. Eighty orthographic car views and forty location-moment screenshots were captured for visual review. The Android 15 software-rendered emulator passed packaged offline startup, WebGL, selection, driving, pause/resume and native Back checks at 960 × 540. This emulator result verifies compatibility only.
+
+The separate lighting/effects profile at 1280 × 720 observed 16.67–16.81 ms mean frame intervals and 16.7–16.8 ms 95th percentiles across direct rendering, bloom-only and SSAO+bloom configurations. The half-resolution AO path reached 261 draw calls / 255,985 triangles in those samples. The report also records active 4x MSAA and depth focus during the jump photographs.
+
+Frame intervals measure browser presentation pacing, not GPU timer-query durations. Quality presets were sampled at different places along the course, so the table is not a controlled GPU speed comparison. Machine-readable browser and full-lap results are preserved under `docs/verification/`; screenshots are generated in ignored `test-results/`.
+
+No physical Android phone or tablet performance has been measured. Android emulator tests establish packaging/startup/control compatibility only; software-rendered emulator timing is not a mobile GPU benchmark. Texture minification, aliasing, battery use, thermal throttling, WebView versions and touch latency still require real-device evaluation.
+
+## Reproducible review
+
+`pnpm test` runs deterministic simulation and mesh checks. `tests/browser.mjs` captures five viewport flows, all twenty circuits, quality presets and optional SSAO, and fails on browser console/page errors. `tests/presentation.mjs` verifies twenty lighting profiles, active sky motion, MSAA/SSAO/bloom, depth focus, fully framed jump photos and Gentle Camera. `tests/race-flow.mjs` checks contacts, debris, a road booster, nitro, jump reward/spin landing, then runs one complete coastal lap in wall-clock time without warping to the finish. `scripts/review-models.mjs` renders front, side, rear and top views of all twenty cars. `scripts/review-locations.mjs` captures both signature moments for all twenty locations.
+
+## Rendering references
+
+The implementation follows the Three.js [render-target sample controls](https://threejs.org/docs/pages/RenderTarget.html) and [SSAO pass](https://threejs.org/docs/pages/SSAOPass.html). Android recommends [profiling and MSAA for custom renderers](https://developer.android.com/games/develop/custom/overview). SSAO is a quality option rather than a universal mobile-game requirement.
