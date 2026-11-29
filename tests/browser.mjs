@@ -32,9 +32,21 @@ touch.on('pageerror',e=>errors.push(e.message));touch.on('console',m=>{if(m.type
 await touch.goto(process.env.VROOM_URL||'http://127.0.0.1:5173/');await touch.evaluate(()=>{window.vroomQA.select(0,5);return window.vroomQA.start();});await touch.waitForTimeout(1200);await touch.evaluate(()=>{window.vroomQA.ready();window.vroomQA.warp(60);window.vroomQA.set({speed:31});});
 const left=await touch.getByRole('button',{name:'Steer left',exact:true}).boundingBox(),boost=await touch.getByRole('button',{name:'Hold boost',exact:true}).boundingBox(),cdp=await dense.newCDPSession(touch);
 await cdp.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x:left.x+left.width/2,y:left.y+left.height/2,id:1},{x:boost.x+boost.width/2,y:boost.y+boost.height/2,id:2}]});await touch.waitForTimeout(600);
-assert.ok(await touch.evaluate(()=>window.vroomDiagnostics().race.lateral<-.5));assert.ok(await touch.evaluate(()=>window.vroomQA.get().race.boosting));
-await cdp.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});await touch.waitForTimeout(100);assert.equal(await touch.evaluate(()=>window.vroomQA.get().race.boosting),false);
-report.emulatedTouch={simultaneousSteeringAndBoost:true,releasesCleanly:true};report.highDensity=[];
+assert.ok(await touch.evaluate(()=>window.vroomDiagnostics().race.lateral>.5));assert.ok(await touch.evaluate(()=>window.vroomQA.get().race.boosting));
+const right=await touch.getByRole('button',{name:'Steer right',exact:true}).boundingBox();
+const rightGrip={x:right.x+right.width*.7,y:right.y+right.height/2,id:1};
+const boostFinger={x:boost.x+boost.width/2,y:boost.y+boost.height/2,id:2};
+await cdp.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[rightGrip,boostFinger]});
+await touch.waitForTimeout(250);
+assert.ok(await touch.evaluate(()=>window.vroomQA.get().race.lateralSpeed< -1),'A continuous drag must steer across the wheel center');
+assert.ok(await touch.evaluate(()=>window.vroomQA.get().race.boosting),'Boost should continue during a steering drag');
+await cdp.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});await touch.waitForTimeout(150);
+assert.equal(await touch.evaluate(()=>window.vroomQA.get().race.boosting),false);
+assert.equal(await touch.locator('.wheel-art').evaluate(el=>el.style.transform),'rotate(0deg)');
+const kph=await touch.locator('#speed').innerText();
+assert.ok(Number(kph)>0);
+assert.equal(await touch.locator('.dial-hand').evaluate(el=>el.style.transform.slice(0,7)), 'rotate(');
+report.emulatedTouch={simultaneousSteeringAndBoost:true,steeringDrag:true,releasesCleanly:true};report.highDensity=[];
 for(const preset of ['eco','auto','high']){await touch.evaluate(p=>{window.vroomQA.get().world.setQuality(p);window.vroomQA.resetSamples();},preset);await touch.waitForTimeout(6500);const samples=await touch.evaluate(()=>window.vroomQA.samples()),ms=samples.map(x=>x.frameMs).sort((a,b)=>a-b);report.highDensity.push({preset,cssViewport:'844x390',emulatedDeviceScaleFactor:3,samples:samples.length,meanFrameMs:ms.reduce((a,b)=>a+b,0)/ms.length,p95FrameMs:ms[Math.floor(ms.length*.95)],maxDrawCalls:Math.max(...samples.map(x=>x.drawCalls)),maxTriangles:Math.max(...samples.map(x=>x.triangles)),pixelRatio:samples.at(-1).pixelRatio});}
 await touch.screenshot({path:new URL('race-touch-high-density.png',out).pathname});await dense.close();
 report.errors=errors;await writeFile(new URL('browser-report.json',out),JSON.stringify(report,null,2));await browser.close();assert.deepEqual(errors,[]);console.log(JSON.stringify(report,null,2));

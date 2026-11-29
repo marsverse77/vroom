@@ -1,0 +1,49 @@
+.star-pickups {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+.is-paused .star-pickups { visibility: hidden; }
+.star-contact, .star-flight {
+  position: absolute;
+  opacity: 0;
+}
+.star-contact {
+  width: clamp(60px, 12vmin, 96px);
+  aspect-ratio: 1;
+  translate: -50% -50%;
+  background: url('/art/effects/spark.webp') center / contain no-repeat;
+  mask-image: radial-gradient(circle, black 40%, transparent 71%);
+}
+.star-contact::after {
+  content: '';
+  position: absolute;
+  inset: 13%;
+  border: 2px solid #fff1a4;
+  border-radius: 50%;
+  mask-image: conic-gradient(transparent 0 9%, black 9% 22%, transparent 22% 40%, black 40% 48%, transparent 48% 68%, black 68% 84%, transparent 84%);
+}
+.star-flight { width: 0; height: 0; }
+.star-flight::before, .star-flight::after {
+  content: '';
+  position: absolute;
+}
+.star-flight::before {
+  width: 31px;
+  height: 7px;
+  right: 1px;
+  top: -3px;
+  border-radius: 100% 25% 25% 100%;
+  background: linear-gradient(to right, transparent, #ffc443b0 60%, #fff8ae);
+  transform-origin: right center;
+  transform: rotate(var(--tail-angle));
+}
+.star-flight::after {
+  width: 24px;
+  height: 24px;
+  left: -12px;
+  top: -12px;
+  background: linear-gradient(145deg, #fffde0 20%, #ffe76b 39%, #ffbc2b 74%, #ef8c18);
+  clip-path: polygon(50% 0, 64% 31%, 99% 36%, 74% 60%, 80% 95%, 50% 79%, 19% 95%, 24% 60%, 0 36%, 35% 30%);
+}

@@ -1,6 +1,6 @@
 # Vroom Buddies
 
-A colorful, offline Android racing game for little racers. Twenty original vehicle buddies, twenty long circuits, paint and stickers, assisted driving, road boosters, playful collisions, jump rewards and optional aerial spins.
+A colorful, offline Android racing game for little racers. Pick from twenty original car buddies and race seven rivals across twenty circuits. Choose paint and stickers, break through roadside cargo, collect stars, and try a spin off a ramp.
 
 The game uses Three.js only as a WebGL rendering library. Racing, contacts, jumps, streaming, effects and UI are custom JavaScript. The Android app hosts the bundled game in Android System WebView; it has no network permission, account, ads, purchases or analytics.
 
@@ -8,7 +8,7 @@ The game uses Three.js only as a WebGL rendering library. Racing, contacts, jump
 
 Install the `VroomBuddies-Android` APK from the latest successful **Android game** GitHub Actions run. Android 8 or later and a current WebGL 2 capable Android System WebView are required. The APK is a development build signed with a debug key, not a Play Store release. A production signing key and store publishing are separate work.
 
-Your buddy accelerates automatically. Hold the left/right buttons to steer and BOOST to spend rechargeable energy. Drive over the glowing chevrons for an extra boost. Every jump awards three stars; a completed optional spin adds two. Gentle Camera mode removes cinematic freezes and speed flashes. Pause provides Resume, Restart, Worlds, Home and Settings. Android Back pauses an active race; pressing it from the pause screen returns home.
+Your buddy accelerates automatically. Hold either grip of the steering wheel, or slide your thumb across the rim for finer control. Hold BOOST with a second finger to spend rechargeable energy. The side dial shows your speed in km/h. Drive over the glowing chevrons for an extra boost. Collect road stars to see them fly into your counter. Themed breakables scatter when you drive through them. Every jump awards three stars; a completed optional spin adds two. Gentle Camera mode removes cinematic freezes and speed flashes. Pause provides Resume, Restart, Worlds, Home and Settings. Android Back pauses an active race; pressing it from the pause screen returns home.
 
 Keyboard: arrows or A/D to steer, Space to boost, S for an offered aerial spin, Escape to pause/back.
 
@@ -53,7 +53,7 @@ Asphalt 9 informs the sense of speed, nitro and jump cinematics. Talking Tom Her
 
 Cars were hand-modeled from generated front, side, rear and top reference sheets. Image generation does not automatically reconstruct production meshes. The roads, landmarks and environments use custom geometry, painted materials and repeatable authored route beats. See the [location guide](docs/LOCATIONS.md), [lighting and photo camera](docs/LIGHTING.md), [art prompts](docs/art-direction/PROMPTS.md), and [sky generation prompts](docs/art-direction/SKY-PROMPTS.md).
 
-Physics is intentionally assisted and path-based, not a general rigid-body simulator. Vehicles cannot overturn or leave the route. Collisions create opposing impulses, recoverable speed loss, wobble and pooled effects. Debris is decorative. Jump height follows an arcade ballistic arc relative to the road; effects never block navigation or require a dismissal.
+Physics is intentionally assisted and path-based, not a general rigid-body simulator. Vehicles cannot overturn or leave the route. The eight-car grid accelerates from rest. Mid-race side contact pushes both cars apart with a brief comic burst. Following another car adjusts speed and spacing without a collision effect. Debris is decorative. Jump height follows an arcade ballistic arc relative to the road; effects never block navigation or require a dismissal.
 
 See the [request review](docs/ACCEPTANCE.md) and [performance and verification](docs/PERFORMANCE.md) for measured limits. Desktop results are not Android performance guarantees. Physical Android phone/tablet testing remains required before a production release.
 

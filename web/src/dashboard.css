@@ -1,0 +1,82 @@
+.race-ui .race-bottom {
+  --wheel-size: clamp(150px, 30vmin, 234px);
+  height: calc(var(--wheel-size)*.60 + env(safe-area-inset-bottom));
+  display: block;
+  padding: 0;
+  pointer-events: none;
+  background: linear-gradient(transparent 60%,#092d3d22);
+}
+.wheel-control {
+  position: absolute;
+  left: 50%;
+  bottom: env(safe-area-inset-bottom);
+  transform: translateX(-50%);
+  width: var(--wheel-size);
+  height: calc(var(--wheel-size) * .60);
+  overflow: hidden;
+  isolation: isolate;
+  touch-action: none;
+  pointer-events: auto;
+}
+.wheel-art {
+  position: absolute;
+  width: 100%;
+  top: 0;
+  left: 0;
+  pointer-events: none;
+  transition: transform 90ms ease-out;
+}
+.wheel-half {
+  appearance: none;
+  position: absolute;
+  inset: 0 50% 0 0;
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+  border-radius: 50% 0 0 0;
+  padding: 0;
+  touch-action: none;
+  cursor: grab;
+}
+.wheel-half + .wheel-half {inset: 0 0 0 50%; border-radius: 0 50% 0 0;}
+.wheel-half:focus-visible {outline: 3px dashed #ffe664; outline-offset: -4px;}
+.wheel-half:active {cursor: grabbing;}
+.speed-dial {
+  position: absolute;
+  left: max(18px,env(safe-area-inset-left));
+  bottom: max(12px,env(safe-area-inset-bottom));
+  width: clamp(84px, 18vmin, 130px);
+  aspect-ratio: 1;
+  color: #fff5c8;
+  filter: drop-shadow(0 3px 1px #08253b88);
+  font-family: ExoSpeed, sans-serif;
+}
+.speed-dial svg {display:block; width:100%; height:100%;}
+.speed-dial svg text {fill:#e0eeeb; font:7px ExoSpeed,sans-serif;}
+.dial-hand {transform-origin:60px 60px; transform:rotate(-120deg);}
+.dial-readout {position:absolute; top:58%; left:0; width:100%; text-align:center;}
+.dial-readout b,.dial-readout small {display:block;}
+.dial-readout b {font-size:clamp(20px,3.7vmin,29px); line-height:1; font-variant-numeric:tabular-nums;}
+.dial-readout small {color:#8ddeea; font-size:clamp(8px,1.1vmin,10px); line-height:1.15; letter-spacing:.6px;}
+.race-ui .race-bottom .boost-control {
+  position:absolute;
+  right:max(20px,env(safe-area-inset-right));
+  bottom:max(14px,env(safe-area-inset-bottom));
+  pointer-events:auto;
+}
+@media (max-width:600px) {
+  .race-ui .race-bottom {--wheel-size:clamp(142px,39vw,202px);}
+  .speed-dial {width:clamp(66px,19vw,88px); left:max(5px,env(safe-area-inset-left));}
+  .race-ui .race-bottom .boost-control {
+    right:max(6px,env(safe-area-inset-right));
+    width:clamp(71px,22vw,115px); min-width:0; min-height:60px; border-radius:16px;
+    padding:7px 5px 10px; text-align:center;
+  }
+  .race-ui .race-bottom .boost-control b {font-size:clamp(17px,5vw,24px);}
+  .race-ui .race-bottom .boost-control>.decal-icon,.race-ui .race-bottom .boost-control small {display:none;}
+}
+/* In landscape the left thumb can reach the rim while the right holds BOOST.
+   Moving the rim off the racing line keeps the rear bumper visible. */
+@media (orientation:landscape) and (min-width:601px) {
+  .wheel-control {left:clamp(180px,25%,340px);}
+}

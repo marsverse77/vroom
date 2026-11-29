@@ -4,7 +4,7 @@
 
 - One renderer and one canvas. Native browser MSAA on the direct path; supported 4x/2x MSAA in a dedicated HDR scene target on the effects path. Compositor buffers are single-sampled and have no depth. FXAA is available when HDR multisampling is unsupported. Android uses the same offline bundle.
 - At most eight active road chunks, approximately 125 metres each. One new chunk per animation frame during normal driving; distant chunks are removed and their owned geometry/instance resources disposed.
-- Instanced scenery, railings, stars, road boosters and breakables. Near/far prop meshes retain the important silhouettes; opponents use Three.js LOD and are hidden outside the local racing window.
+- Instanced scenery, railings, stars, road boosters and breakables. Near/far prop meshes retain the important silhouettes; seven opponents use three prebuilt mesh detail levels and are culled outside the local racing window. At most two use the close mesh and cast shadows.
 - Shared materials and a bounded active-world texture cache. Painted road/terrain/architecture/booster maps are 256 × 256 WebP; the two bespoke cliff maps are 512 × 512. Full-size source atlases are documentation only and are not in the APK.
 - Baked shading in painted textures plus approximate object-space occlusion in mesh vertex colors. This is not a ray-traced AO bake. Restrained SSAO uses eight samples at half width and height, is on for new installations, and can be disabled in settings or by Auto.
 - Matte materials, twenty location-specific key/fill palettes and a moving directional light with a 1024 × 1024 soft shadow map. Nearby instanced props receive/cast shadows; distant props keep painted/vertex shading. Generated horizon layers and twelve instanced drifting cloud cards replace distant primitive hills/clouds. Battery Saver disables realtime shadows and post-processing.
@@ -12,10 +12,18 @@
 - Quarter-resolution restrained HDR bloom. Half-resolution depth for pause/jump-photo focus; reuse SSAO depth when active. Paused frames render once until settings or size change. No depth blur during ordinary driving.
 - Draw calls and triangles now include every graphics pass in the frame, not just the last pass. The counters are reset once per frame.
 - Fixed 60 Hz simulation with a maximum of six catch-up steps. Simplified route-space contacts, no terrain triangle collision solver. Inputs, jump constraints and collision recovery are tested independently of rendering.
-- Bounded effects: 80 particles, two trail strips, four collision-pop groups, twelve debris pieces and one landing ring. Decorative debris never becomes an obstacle.
+- Bounded effects: 80 particles, two trail strips, four collision-pop groups, ten debris pieces, three reusable pickup animations and one landing ring. Decorative debris never becomes an obstacle.
 - Native display cutout/system insets plus CSS safe areas and `100dvh`. Navigation remains available in loading, pause, error, settings, selection and victory states.
 
-## Measurements
+## Eight-car field checks in 1.1
+
+Twenty simulation and mesh tests cover all 400 car and circuit combinations, the staggered launch, side impacts, nose-to-tail following and continued steering into the edge of the road. The seven rivals accelerate from rest and the player receives a collision effect when the sides of two moving cars close on each other. The front and rear spacing checks resolve contact without triggering an effect.
+
+The five browser viewport flows passed, including dragging across the wheel while boosting and releasing both controls. The natural Seaside lap finished in 75.95 race seconds with three jump rewards. All twenty worlds passed the fixed-quality effects check. The Android 15 emulator drove through the first star in the packaged game and exercised the speed display, pause, resume and Back.
+
+In the final 844 × 390 desktop Chrome check, 150 blank WebGL frames and 150 frames of a natural eight-car Seaside start both averaged 33.33 ms, with 33.4 ms at the 95th percentile. Across the separate Eco, Auto and High samples, desktop mean frame intervals were 33.33–33.68 ms. These measurements describe this desktop session. Physical Android frame timing remains unmeasured.
+
+## Original 1.0 measurements
 
 Final desktop browser checks used Chrome on macOS with `ANGLE (Apple, ANGLE Metal Renderer: Apple M5, Unspecified Version)`. At 1280 × 800 CSS pixels and device scale factor 1, roughly 6.5-second samples per preset averaged 16.67–16.79 ms; the 95th percentile was 16.7–16.8 ms. The maximum observed coastal sample was 274 draw calls and 307,353 triangles across all graphics passes, including SSAO and bloom. Twenty circuit snapshots ranged from 104–336 draw calls and 94,279–370,803 triangles, with eight chunks in every snapshot. These are observed samples, not worst-case limits for a whole game. The added AO/depth/shadow passes increase submitted geometry compared with direct rendering.
 
