@@ -43,8 +43,12 @@ export function utilityCar(builder,def,paint){
   if(kind==='bus'){for(const s of [-1,1])for(const y of [1.15,1.31])b.box(dark,s*1.005,y,-.35,.02,.055,3.7,.01);for(const x of [-.5,0,.5])b.ball('#ffbf69',x,2.45,1.48,.085,.085,.04);}
   if(kind==='icecream'){b.box('#fff2d8',1.015,1.69,-.7,.035,.79,1.25,.07);b.box('#63868f',1.04,1.72,-.7,.025,.56,1.04,.05);for(let i=0;i<5;i++)b.box(i%2?paint:cream,1.14,2.17,-1.26+i*.27,.43,.12,.27,.05);b.cyl('#dfb17c',0,2.63,-.6,.35,.09,.7);b.ball('#f6b7ca',0,3.13,-.6,.48,.45,.48);b.ball('#fac8d8',0,3.5,-.6,.29,.3,.29);}
  }
- // Fitted windshield: its normal and slope come from the cab's front profile.
- const faceGeometry=new T.PlaneGeometry(faceW,faceH,8,4),faceMat=new T.MeshStandardMaterial({map:eyeTexture(),color:'#fff6df',roughness:1,side:T.DoubleSide});const face=new T.Mesh(faceGeometry,faceMat);face.position.set(0,faceY,faceZ);face.rotation.x=faceTilt;
+ // Fit each sloping cab to its actual profile, including the bevel thickness.
+ if(formula){faceY=1.28;faceZ=.24;faceH=.62;faceW=.72;faceTilt=-Math.atan2(.6,.48);}
+ if(buggy){faceY=1.29;faceZ=.88;faceH=.52;faceTilt=-Math.atan2(.4,.5);}
+ if(hot){faceY=1.68;faceZ=.005;faceH=.58;}
+ const faceGeometry=new T.PlaneGeometry(faceW,faceH,16,12),faceMat=new T.MeshStandardMaterial({map:eyeTexture(),color:'#fff6df',roughness:1,side:T.DoubleSide});const face=new T.Mesh(faceGeometry,faceMat);face.position.set(0,faceY,faceZ+(van||['monster','tow','pickup','firetruck'].includes(kind)?.07:0));face.rotation.x=faceTilt;
+ if(alien){const p=faceGeometry.attributes.position,uv=faceGeometry.attributes.uv;for(let i=0;i<p.count;i++){const phi=(uv.getX(i)-.5)*1.42,lat=.2+uv.getY(i)*.64;p.setXYZ(i,Math.sin(phi)*Math.cos(lat)*1.016,1.25+Math.sin(lat)*.846,-.2+Math.cos(phi)*Math.cos(lat)*1.166);}faceGeometry.computeVertexNormals();face.position.set(0,0,0);face.rotation.set(0,0,0);}
  const front=length/2+.08,my=(formula?.48:alien?.92:.64)+lift;const smile=new T.Shape();smile.moveTo(-.43,.08);smile.bezierCurveTo(-.25,-.22,.25,-.22,.43,.08);smile.quadraticCurveTo(0,-.02,-.43,.08);b.add(new T.ShapeGeometry(smile,16),'#4c2e32',0,my,alien?1.65:front);
  if(!formula&&!alien){b.box('#b2beba',0,.38+lift,front,1.9,.17,.18,.07);for(const s of [-1,1]){b.ball(cream,s*.67,.9+lift,front-.04,.17,.17,.06);b.box('#ed8b72',s*.72,.85+lift,-length/2-.07,.23,.19,.06,.05);}}
  const group=new T.Group(),material=new T.MeshStandardMaterial({vertexColors:true,roughness:.8,metalness:0,side:T.DoubleSide}),bodyMesh=new T.Mesh(b.geometry(),material);bodyMesh.castShadow=true;bodyMesh.receiveShadow=true;group.add(bodyMesh,face);

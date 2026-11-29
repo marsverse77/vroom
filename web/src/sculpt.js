@@ -7,7 +7,7 @@ const profiles={
 function sample(a,z){let j=0;while(j<a.length-2&&z>a[j+1][0])j++;const l=a[j],r=a[j+1],t=T.MathUtils.clamp((z-l[0])/(r[0]-l[0]),0,1),u=t*t*(3-2*t);return [l[1]+(r[1]-l[1])*u,l[2]+(r[2]-l[2])*u];}
 function geometry(pos,indices,uv){const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(pos,3));g.setIndex(indices);if(uv)g.setAttribute('uv',new T.Float32BufferAttribute(uv,2));g.computeVertexNormals();return g;}
 function grid(z0,z1,rows,cols,point){const p=[],ind=[],uv=[];for(let i=0;i<=rows;i++){const z=z0+(z1-z0)*i/rows;for(let j=0;j<=cols;j++){p.push(...point(j/cols,z));uv.push(j/cols,1-i/rows);}}for(let i=0;i<rows;i++)for(let j=0;j<cols;j++){const a=i*(cols+1)+j,b=a+cols+1;ind.push(a,b,a+1,a+1,b,b+1);}return geometry(p,ind,uv);}
-function bodySurface(profile,z,x){const [w,h]=sample(profile,z);const fender=Math.max(Math.exp(-(((z+1.4)/.65)**2)),Math.exp(-(((z-1.38)/.65)**2)))*.22;return [x*w,h+fender*Math.abs(x)**2-.055*Math.abs(x)**8,z];}
+function bodySurface(profile,z,x){const [w,h]=sample(profile,z);const fender=Math.max(Math.exp(-(((z+1.4)/.65)**2)),Math.exp(-(((z-1.38)/.65)**2)))*.22;const edge=Math.max(h+fender-.055,archBottom(z)+.045);return [x*w,h+fender*Math.abs(x)**2-.055*Math.abs(x)**8+Math.max(0,edge-(h+fender-.055))*Math.abs(x)**6,z];}
 function archBottom(z){let y=.3;for(const axle of [-1.4,1.38]){const d=Math.abs(z-axle);if(d<.6)y=Math.max(y,.53+Math.sqrt(.6*.6-d*d));}return y;}
 function bodyMesh(profile){
  const z0=profile[0][0],z1=profile.at(-1)[0],top=grid(z0,z1,100,20,(u,z)=>bodySurface(profile,z,u*2-1)),p=[],ind=[];

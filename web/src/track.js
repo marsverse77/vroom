@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { routeFor } from './routes.js';
+import { MOMENTS } from './moments.js';
 export const mod=(x,n)=>(x%n+n)%n;
 export function createTrack(theme) {
   const pts=theme.layout.map((r,i)=>{const a=i/12*Math.PI*2;return new THREE.Vector3(Math.sin(a)*r*(1+(theme.index%4)*.11),0,Math.cos(a)*r*(1+((theme.index+2)%3)*.13));});
@@ -19,6 +20,10 @@ export function createTrack(theme) {
   const stars=Array.from({length:Math.floor(length/75)},(_,i)=>({s:65+i*75,lane:Math.sin(i*1.7)*4.8}));
   const zone=s=>zones.find(z=>mod(s,length)>=z.start&&mod(s,length)<z.end)||zones[0];
   const isGap=s=>gaps.some(g=>mod(s,length)>g.start&&mod(s,length)<g.end);
-  return {theme,curve,length,frames,sample,pads,jumps,stars,zones,gaps,zone,isGap};
+  const moments=MOMENTS[theme.id].map(([u,kind,name])=>({s:u*length+14,kind,name}));
+  const obstacleKinds=['tire','rock','satellite','cone','snowman','tire','barrel','rock','gumdrop','rock','pumpkin','cloud','iceberg','barrel','egg','blocks','tire','crystal','coral','planet'];
+  const obstacles=Array.from({length:Math.floor(length/420)},(_,i)=>({s:210+i*420,lane:(i%2?1:-1)*(theme.width/2-2),kind:obstacleKinds[theme.index],index:i})).filter(o=>!gaps.some(g=>Math.abs(o.s-g.start)<60));
+  const guests=['station','moon','galaxy'].includes(theme.id)?[.16,.4,.73].map((u,index)=>({s:length*u,lane:index%2?3:-3,index})):[];
+  return {theme,curve,length,frames,sample,pads,jumps,stars,zones,gaps,moments,obstacles,guests,zone,isGap};
 }
 export function crossed(from,to,target,length){return Math.floor((to-target)/length)>Math.floor((from-target)/length);}

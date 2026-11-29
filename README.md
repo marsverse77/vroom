@@ -1,0 +1,65 @@
+# Vroom Buddies
+
+A colorful, offline Android racing game for little racers. Twenty original vehicle buddies, twenty long circuits, paint and stickers, assisted driving, road boosters, playful collisions, jump rewards and optional aerial spins.
+
+The game uses Three.js only as a WebGL rendering library. Racing, contacts, jumps, streaming, effects and UI are custom JavaScript. The Android app hosts the bundled game in Android System WebView; it has no network permission, account, ads, purchases or analytics.
+
+## Play
+
+Install the `VroomBuddies-Android` APK from the latest successful **Android game** GitHub Actions run. Android 8 or later and a current WebGL 2 capable Android System WebView are required. The APK is a development build signed with a debug key, not a Play Store release. A production signing key and store publishing are separate work.
+
+Your buddy accelerates automatically. Hold the left/right buttons to steer and BOOST to spend rechargeable energy. Drive over the glowing chevrons for an extra boost. Every jump awards three stars; a completed optional spin adds two. Gentle Camera mode removes cinematic freezes and speed flashes. Pause provides Resume, Restart, Worlds, Home and Settings. Android Back pauses an active race; pressing it from the pause screen returns home.
+
+Keyboard: arrows or A/D to steer, Space to boost, S for an offered aerial spin, Escape to pause/back.
+
+## Develop
+
+Use Node 22+ and pnpm 10:
+
+```sh
+pnpm install --frozen-lockfile
+pnpm dev
+pnpm test
+pnpm build
+```
+
+`pnpm build` creates `dist/` and copies the offline game into the Android app assets. Build the Android host with JDK 17, Gradle 8.14.3 and Android SDK 35:
+
+```sh
+gradle -p android :app:assembleDebug :app:assembleRelease
+```
+
+The workflow installs these build tools and publishes both APK variants. Do not publish the debug signing key as a production identity.
+
+## Verify
+
+Unit tests cover all 400 car/track combinations, closed/elevated circuits, guardrails, boosts, wrong-way recovery, jumps and gaps, spin rewards, opposing car impulses, breakable objects, and finite/bounded car meshes.
+
+Browser automation uses an explicit QA build, separate from production:
+
+```sh
+VITE_QA=1 pnpm exec vite build --outDir ../qa-dist
+pnpm exec vite preview --outDir ../qa-dist --port 4173
+VROOM_URL=http://127.0.0.1:4173/ pnpm test:e2e
+VROOM_URL=http://127.0.0.1:4173/ node tests/race-flow.mjs
+```
+
+Install Playwright's Chromium if Chrome is not installed. The included render-review helpers currently target Chrome on macOS. Browser reports and screenshots are saved to ignored `test-results/`. QA state-changing hooks are excluded from production; the read-only `window.vroomDiagnostics()` remains available for device profiling. Android instrumentation checks the packaged offline game, WebGL startup, selection/race flow, pause/resume and native Back behavior.
+
+## Design and limits
+
+Asphalt 9 informs the sense of speed, nitro and jump cinematics. Talking Tom Hero Dash informs the saturated matte palette, tactile controls and friendly shapes. Characters, scenery, UI art and geometry are original; neither reference game's assets are distributed.
+
+Cars were hand-modeled from generated front, side, rear and top reference sheets. Image generation does not automatically reconstruct production meshes. The roads, landmarks and environments use custom geometry, painted materials and repeatable authored route beats. See [location guide](docs/LOCATIONS.md) and [art prompts](docs/art-direction/PROMPTS.md).
+
+Physics is intentionally assisted and path-based, not a general rigid-body simulator. Vehicles cannot overturn or leave the route. Collisions create opposing impulses, recoverable speed loss, wobble and pooled effects. Debris is decorative. Jump height follows an arcade ballistic arc relative to the road; effects never block navigation or require a dismissal.
+
+See [performance and verification](docs/PERFORMANCE.md) for measured limits. Desktop results are not Android performance guarantees. Physical Android phone/tablet testing remains required before a production release.
+
+## Repository history
+
+The previous Filament Android implementation was replaced on a new branch with normal commits. Existing Git history is retained. The rebuild addresses the earlier lag/cropping risks with a single responsive render surface, bounded scene streaming, explicit resource disposal and viewport checks.
+
+## Credits
+
+Three.js (MIT), Vite (MIT), AndroidX WebKit (Apache 2.0), Exo 2 font (SIL Open Font License, bundled under `web/public/fonts/`). User-provided Vroom Buddies logo, hero art, coastal panorama and track artwork are included with the user's authorization. Generated project art and prompts are retained under `docs/art-direction/`; optimized runtime copies live under `web/public/art/`.
