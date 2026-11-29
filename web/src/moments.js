@@ -1,7 +1,7 @@
 import * as T from 'three';
 import { builder } from './models.js';
 import { projectUV } from './environment.js';
-import { erodedColumn,erodedArch } from './scenic-mesh.js';
+import { erodedColumn,erodedArch,leafyTree } from './scenic-mesh.js';
 // Each location has a signature passage and a jump landmark. Fractions are tied
 // to the authored route, so these structures are encountered on the drive itself.
 export const MOMENTS={
@@ -27,17 +27,17 @@ export const MOMENTS={
  galaxy:[[.3,'planets','Between two little planets'],[.55,'saturn','Through Saturn’s rings']],
 };
 
-export function momentGeometry(kind,width=16){
+export function momentGeometry(kind,width=16,groundDrop=0){
  const b=builder(),half=width/2+3.5,box=(c,x,y,z,w,h,d,rz=0)=>b.add(new T.BoxGeometry(w,h,d),c,x,y,z,1,1,1,0,0,rz);
  const arch=(color,r=half+.7,y=0,z=0,thick=1)=>b.add(new T.TorusGeometry(r,thick,8,32,Math.PI),color,0,y,z);
  const pole=(x,z,h,color='#b99159',r=.45)=>b.cyl(color,x,h/2,z,r,r*1.2,h);
  const rings=(color)=>{for(let z=0;z<35;z+=17)b.add(new T.TorusGeometry(half+.5,.45,7,40),color,0,7,z,1,.75,1);};
- const rock=(x,z,h,color)=>b.add(erodedColumn(4.1,h,x*.1),'#fff0d6',x,0,z);
+ const rock=(x,z,h,color)=>b.add(erodedColumn(4.1,h+groundDrop,x*.1),color,x,-groundDrop,z);
  switch(kind){
  case 'rockarch':case 'basalt':case 'icearch':case 'geode':{
   const c={rockarch:'#ffeacb',basalt:'#b1a2bd',icearch:'#c9f5ff',geode:'#d2b5f5'}[kind];for(const z of [0,24]){for(const s of [-1,1])rock(s*(half+3.6),z,s<0?14:19,c);b.add(erodedArch(half+3.6,2,1.8),c,0,0,z);}break;
  }
- case 'spires':case 'crystals':case 'lava':for(const s of [-1,1])for(let j=0;j<4;j++){const x=s*(half+2+j*.9),h=17+(j%2)*11;rock(x,j*9,h,kind==='crystals'?['#a886df','#6ac8d6'][j%2]:kind==='lava'?'#70475c':'#dda76a');}break;
+ case 'spires':case 'crystals':case 'lava':for(const s of [-1,1])for(let j=0;j<4;j++){const x=s*(half+2+j*.9),h=17+(j%2)*11;rock(x,j*9,h,kind==='crystals'?['#a886df','#6ac8d6'][j%2]:kind==='lava'?'#c4a4b9':'#fff5e4');}break;
  case 'covered':case 'rope':case 'railway':{
   const timber=kind==='railway'?'#9e7560':'#c4975f';for(let z=0;z<60;z+=10){for(const s of [-1,1]){pole(s*half,z,kind==='covered'?10:5,timber);if(kind==='covered')box('#e8c98c',s*half,7,z,.5,.5,9);}if(kind==='covered'){box('#b6774c',-half/2,12,z,half+2,.7,12,-.2);box('#b6774c',half/2,12,z,half+2,.7,12,.2);box('#d1af7c',0,9.8,z,half*2,.6,.6);}}for(const s of [-1,1]){b.tube('#cbb48b',[[s*half,4,0],[s*half,2.8,30],[s*half,4,60]],.13);if(kind==='railway')box('#b9c4bc',s*(half+3),-1,30,.4,.4,65);}break;
  }
@@ -51,7 +51,9 @@ export function momentGeometry(kind,width=16){
  case 'candy':for(const s of [-1,1]){pole(s*half,0,15,'#ffe3c2',.8);for(let y=1;y<15;y+=2)b.cyl('#ee87b6',s*half,y,0,.86,.86,.75);}arch('#f6b7d6',half,3,0,.9);break;
  case 'donut':b.add(new T.TorusGeometry(half+1,2.5,12,48),'#d5a167',0,7,10,1,.8,1);b.add(new T.TorusGeometry(half+1,2.25,8,48),'#ef9ac8',0,7,8.7,1,.8,.4);break;
  case 'crater':for(const s of [-1,1])for(let z=-10;z<50;z+=10)rock(s*(half+7),z,13+(z%3)*2,'#a0a2b7');break;
- case 'leaves':case 'flowergate':for(const z of [0,15,30]){for(const s of [-1,1]){pole(s*(half+2),z,12,'#9b774e',.7);b.ball(kind==='leaves'?'#e6ab3e':'#86bb53',s*half,13,z,5,3,5);}arch(kind==='leaves'?'#d89343':'#70ab53',half+2,3,z,1.7);for(let i=0;i<7;i++){const a=i/6*Math.PI;b.ball(i%2?'#ffe292':'#f3a4b3',Math.cos(a)*(half+2),3+Math.sin(a)*(half+2),z-.8,.65);}}break;
+ case 'leaves':case 'flowergate':{
+  const tree=builder();leafyTree(tree,kind==='leaves',false);const foliage=tree.geometry();for(const z of [0,18,36]){for(const side of [-1,1])b.add(foliage.clone(),'#ffffff',side*(half+3),0,z,1.7,1.7,1.7);for(const side of [-1,1]){const pts=[];for(let i=0;i<=20;i++){const a=i/20*Math.PI;pts.push([Math.cos(a)*(half+1)+side*.18,2+Math.sin(a)*(half*.85),z]);}b.tube('#a58b59',pts,.16);}for(let i=0;i<17;i++){const a=i/16*Math.PI,x=Math.cos(a)*(half+1),y=2+Math.sin(a)*(half*.85);b.tube('#77a259',[[x,y,z],[x+.7,y+.25,z+.3]],.08);for(let petal=0;petal<5;petal++){const p=petal/5*Math.PI*2;b.ball(i%3?'#ffe4a0':'#f1a6bf',x+Math.sin(p)*.28,y+Math.cos(p)*.28,z-.13,.2,.24,.08);}b.ball('#d8a94d',x,y,z-.22,.12);}}foliage.dispose();break;
+ }
  case 'rainbow':for(let i=0;i<6;i++)arch(['#f573ac','#ffa369','#ffe183','#7edcac','#79c9ed','#b196e6'][i],half+5-i*.65,2,12,.4);break;
  case 'clouds':for(const s of [-1,1])for(let i=0;i<5;i++)b.ball('#f0f9ff',s*(half+3+i%2*3),-2+i*.3,i*8,7,4,7);break;
  case 'ribs':for(let z=0;z<50;z+=8){arch('#ecdbac',half+1,1,z,.6);for(const s of [-1,1])pole(s*(half+1),z,3,'#eddeb7',.6);}break;

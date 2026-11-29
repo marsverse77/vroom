@@ -1,6 +1,6 @@
 import { crossed,mod } from './track.js';
 export class Race {
-  constructor(track,car){this.track=track;this.car=car;this.s=0;this.lateral=0;this.lateralSpeed=0;this.heading=0;this.speed=0;this.time=0;this.charge=100;this.boosting=false;this.boostLocked=false;this.padTime=0;this.jump=0;this.jumpVelocity=0;this.collected=new Set();this.finished=false;this.resets=0;this.padHits=0;this.jumps=0;this.events=[];this.buddies=[-5,-10,-15];this.buddyLanes=[0,4,-4];this.buddyOffsets=[0,0,0];this.buddyImpulses=[0,0,0];this.buddySlow=[0,0,0];this.contacts=new Set();this.bumpTime=0;this.impacts=0;this.lastImpact=null;this.bonusStars=0;this.jumpAwards=0;this.rank=1;}
+  constructor(track,car){this.track=track;this.car=car;this.slopeFrame=track.sample(0);this.s=0;this.lateral=0;this.lateralSpeed=0;this.heading=0;this.speed=0;this.time=0;this.charge=100;this.boosting=false;this.boostLocked=false;this.padTime=0;this.jump=0;this.jumpVelocity=0;this.collected=new Set();this.finished=false;this.resets=0;this.padHits=0;this.jumps=0;this.events=[];this.buddies=[-5,-10,-15];this.buddyLanes=[0,4,-4];this.buddyOffsets=[0,0,0];this.buddyImpulses=[0,0,0];this.buddySlow=[0,0,0];this.contacts=new Set();this.bumpTime=0;this.impacts=0;this.lastImpact=null;this.bonusStars=0;this.jumpAwards=0;this.rank=1;}
   reset(){this.lateral=0;this.lateralSpeed=0;this.heading=0;this.speed=Math.max(15,this.speed*.6);this.resets++;this.events.push('reset');}
   step(dt,input={}){
     if(this.finished)return;dt=Math.min(Math.max(dt,0),1/30);this.time+=dt;this.events.length=0;
@@ -10,7 +10,7 @@ export class Race {
     this.boosting=this.padTime>0||(!!input.boost&&!this.boostLocked&&this.charge>0);
     if(input.boost&&this.boosting&&this.padTime<=0){this.charge=Math.max(0,this.charge-dt*25);if(this.charge===0)this.boostLocked=true;}else this.charge=Math.min(100,this.charge+dt*8);
     this.padTime=Math.max(0,this.padTime-dt);
-    const slope=this.track.sample(this.s).t.y,target=Math.max(26,(this.boosting?48:31)*this.car.speed-slope*13);this.speed+=(target-this.speed)*Math.min(1,dt*1.6);
+    const slope=this.track.sample(this.s,this.slopeFrame).t.y,target=Math.max(26,(this.boosting?48:31)*this.car.speed-slope*13);this.speed+=(target-this.speed)*Math.min(1,dt*1.6);
     const steer=Math.max(-1,Math.min(1,input.steer||0));
     const surface=this.track.zone(this.s).surface,grip=Math.min(this.track.theme.grip,({ice:.72,dirt:.86,wood:.93,stone:.95})[surface]||1);
     this.lateralSpeed+=((steer*8.2*this.car.handling)-this.lateralSpeed)*Math.min(1,dt*6*grip);

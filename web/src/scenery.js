@@ -1,6 +1,6 @@
 import * as T from 'three';
 import { builder } from './models.js';
-import { erodedColumn,erodedArch,coastalHouse } from './scenic-mesh.js';
+import { erodedColumn,erodedArch,coastalHouse,leafyTree,pineTree,sailboat } from './scenic-mesh.js';
 export function propGeometry(type,lod=false,palmPart=null){
  const b=builder(),{ball,cyl,tube}=b;
  const box=(c,x,y,z,w,h,d)=>b.add(new T.BoxGeometry(w,h,d),c,x,y,z);
@@ -9,8 +9,8 @@ export function propGeometry(type,lod=false,palmPart=null){
  const trunk=()=>cyl('#9b7051',0,2,0,.27,.43,4);
 
  switch(type){
- case 'tree':case 'autumn':trunk();leaf(type==='autumn'?'#f2a43b':'#66a751',0,4.6,0,2.4);leaf(type==='autumn'?'#df6946':'#8bc66c',1.2,5.2,.5,1.7);leaf(type==='autumn'?'#ffd668':'#a2d17d',-1,5,.4,1.8);break;
- case 'pine':cyl('#937c6b',0,1.7,0,.2,.35,3.4);for(let i=0;i<3;i++){cone('#4d827d',0,2+i*1.2,0,2.2-i*.45,3);cone('#e3f6f8',0,2.5+i*1.2,0,1.8-i*.4,2.2);}break;
+ case 'tree':case 'autumn':leafyTree(b,type==='autumn',lod);break;
+ case 'pine':pineTree(b,lod);break;
  case 'palm':{
   // A bent segmented trunk, clustered coconuts and curved tapered fronds.
   const count=lod?5:10;if(palmPart!=='leaves')for(let i=0;i<count;i++){const t=i/count,y=t*8,x=t*t*1.4,r=.46-t*.22;cyl(palmPart?'#ffffff':i%2?'#c49c68':'#a97b4e',x,y+.4,0,r-.015,r+.045,8/count+.1,0,-t*.22,8);}
@@ -27,7 +27,7 @@ export function propGeometry(type,lod=false,palmPart=null){
  case 'windmill':cyl('#f6e7c4',0,3,0,1.4,2,6);cone('#d3844b',0,6.5,0,1.8,1.6);for(let i=0;i<4;i++){const a=i*Math.PI/2;b.add(new T.BoxGeometry(.65,3.8,.18),'#eac79a',Math.sin(a)*1.6,5+Math.cos(a)*1.6,1.5,1,1,1,0,0,-a);}break;
  case 'mesa':b.add(erodedColumn(4.4,13,1,lod),'#ffe5c0');b.add(erodedColumn(2.3,8,3,lod),'#ffeacb',4.1,0,1.2);break;
  case 'arch':b.add(erodedArch(4.5,1,1.2,lod),'#e3b57d');break;
- case 'rock':b.add(new T.IcosahedronGeometry(2.3,0),'#9a9bab',0,1.5,0,1.3,.9,1);break;
+ case 'rock':b.add(erodedColumn(2.2,3.6,2,lod),'#c6c3b3');break;
  case 'volcano':cone('#655062',0,6,0,8,12);cyl('#ff9e4d',0,10.6,0,1.4,2.4,1.5);for(let i=0;i<4;i++)ball('#df9e8f',Math.sin(i)*2,13+i*1.1,0,2+i*.25);break;
  case 'building':box('#6d78b4',0,6,0,4,12,4);box('#b088dd',0,12,0,4.5,.45,4.5);for(let y=2;y<12;y+=2)for(const x of [-1,1])box(y%4?'#e9b9ef':'#92e9e5',x,y,2.02,.6,.85,.05);break;
  case 'neon':cyl('#4e6585',0,4,0,.18,.25,8);box('#ed8de9',0,7,0,4,1.6,.35);box('#69e8ef',0,7,0,3.6,.8,.4);break;
@@ -46,7 +46,7 @@ export function propGeometry(type,lod=false,palmPart=null){
  case 'cloud':for(let i=-1;i<2;i++)ball('#eff8ff',i*2,4+i*.3,0,2.5,1.5,1.8);break;
  case 'rainbow':for(let i=0;i<4;i++)b.add(new T.TorusGeometry(5-i*.45,.3,5,24,Math.PI),['#f58a9b','#ffda7f','#8ddab9','#91b9e7'][i],0,1,0);break;
  case 'balloon':ball('#f4a0b2',0,7,0,2.7,3.1,2.7);box('#d6ad83',0,2.9,0,1.1,.8,1.1);tube('#a9b0a0',[[-.5,3.3,0],[-.8,4.7,0]],.04);tube('#a9b0a0',[[.5,3.3,0],[.8,4.7,0]],.04);break;
- case 'ship':box('#ae7d5a',0,1.6,0,3,2,7);cyl('#e8d0a6',0,4.6,0,.15,.25,8);box('#f3ecdb',0,5.4,0,.1,4,4);box('#e77e7a',0,5.4,0,.14,4,1);break;
+ case 'ship':sailboat(b,lod);break;
  case 'barrel':cyl('#ae8c62',0,1,0,.8,.8,2);cyl('#586b78',0,.45,0,.85,.85,.15);cyl('#586b78',0,1.5,0,.85,.85,.15);break;
  case 'dino':ball('#9ec584',0,2.8,0,2.6,1.8,3.5);cyl('#a9ce8f',0,5.2,2.1,.7,1,5);ball('#afd193',0,7.8,2.5,1,1,1.4);for(const x of [-1.2,1.2])for(const z of [-1.8,1.5])cyl('#86ae73',x,1,z,.45,.6,2);for(const x of [-.75,.75])ball('#233e4a',x,8.1,3.2,.16);break;
  case 'egg':ball('#e3d9ad',0,1.4,0,1,1.5,1);break;

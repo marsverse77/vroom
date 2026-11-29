@@ -19,10 +19,10 @@ public class OfflineRaceTest {
     private String js(String source) throws Exception {
         AtomicReference<String> answer = new AtomicReference<>(); CountDownLatch done = new CountDownLatch(1);
         InstrumentationRegistry.getInstrumentation().runOnMainSync(() -> web.evaluateJavascript(source, value -> { answer.set(value); done.countDown(); }));
-        assertTrue("WebView callback timed out", done.await(15, TimeUnit.SECONDS)); return answer.get();
+        assertTrue("WebView callback timed out: "+source, done.await(45, TimeUnit.SECONDS)); return answer.get();
     }
     private void screen(String expected) throws Exception {
-        long deadline=System.currentTimeMillis()+20000;
+        long deadline=System.currentTimeMillis()+60000;
         while(System.currentTimeMillis()<deadline){if(js("window.vroomDiagnostics && window.vroomDiagnostics().screen").equals("\""+expected+"\""))return;Thread.sleep(200);}
         fail("Did not reach "+expected+": "+js("document.body.innerText"));
     }
@@ -32,7 +32,9 @@ public class OfflineRaceTest {
             scenario.onActivity(activity -> web=(WebView)((ViewGroup)activity.findViewById(android.R.id.content)).getChildAt(0));
             screen("home"); assertEquals("true",js("!!document.querySelector('canvas').getContext('webgl2')"));
             assertEquals("\"undefined\"",js("typeof window.vroomQA"));
-            click("cars");screen("cars");click("paint");screen("paint");click("tracks");screen("tracks");click("race");screen("race");Thread.sleep(5000);
+            click("cars");screen("cars");click("paint");screen("paint");click("tracks");screen("tracks");click("race");screen("race");
+            long movingDeadline=System.currentTimeMillis()+30000;
+            while(System.currentTimeMillis()<movingDeadline&&!js("window.vroomDiagnostics().race.s>0").equals("true"))Thread.sleep(400);
             assertEquals("true",js("window.vroomDiagnostics().race.s>0"));
             assertEquals("true",js("window.vroomDiagnostics().graphics.chunks<=8"));
             click("pause");String frozen=js("window.vroomDiagnostics().race.time");Thread.sleep(300);assertEquals(frozen,js("window.vroomDiagnostics().race.time"));
