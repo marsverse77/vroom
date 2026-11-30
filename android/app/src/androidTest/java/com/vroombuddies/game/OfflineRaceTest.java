@@ -11,7 +11,7 @@ import androidx.test.platform.app.InstrumentationRegistry;
 import androidx.test.uiautomator.By;
 import androidx.test.uiautomator.UiDevice;
 import androidx.test.uiautomator.UiObject2;
-import androidx.test.uiautomator.Until;
+import androidx.test.uiautomator.StaleObjectException;
 import org.json.JSONArray;
 import org.json.JSONObject;
 import org.junit.Test;
@@ -85,6 +85,15 @@ public class OfflineRaceTest {
             }
         }
     }
+    private void dismissBootDialog(UiObject2 button) {
+        try {
+            button.click();
+        } catch (StaleObjectException dismissedDuringRotation) {
+            // Android removed or recreated this dialog between lookup and tap.
+            // The caller rechecks the current windows and waits for game focus.
+        }
+        SystemClock.sleep(200);
+    }
     private void waitForGameWindow(UiDevice device) throws Exception {
         AtomicBoolean focused = new AtomicBoolean();
         long deadline = SystemClock.uptimeMillis() + 30000;
@@ -94,13 +103,12 @@ public class OfflineRaceTest {
             UiObject2 closeLauncher = device.findObject(By.res("android", "aerr_close"));
             if (closeLauncher != null && (device.hasObject(By.textContains("Pixel Launcher"))
                     || device.hasObject(By.textContains("com.google.android.apps.nexuslauncher")))) {
-                closeLauncher.click();
+                dismissBootDialog(closeLauncher);
                 continue;
             }
             UiObject2 fullscreenPrompt = device.findObject(By.res("android", "ok"));
             if (fullscreenPrompt != null) {
-                fullscreenPrompt.click();
-                device.wait(Until.gone(By.res("android", "ok")), 5000);
+                dismissBootDialog(fullscreenPrompt);
                 continue;
             }
             InstrumentationRegistry.getInstrumentation().runOnMainSync(() -> focused.set(web.hasWindowFocus()));
