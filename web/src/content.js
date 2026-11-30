@@ -1,3 +1,5 @@
+import { TOUR_EXPANSION } from './tour-expansion.js';
+
 export const CARS = [
   {id:'zip',name:'Zip',tag:'Your sunny sidekick',kind:'sport',color:'#ef3948',trait:'A little spark. A lot of heart.',speed:1,handling:1},
   {id:'pip',name:'Pip',tag:'Small car. Big zoom.',kind:'formula',color:'#27d2b0',trait:'The bend-loving track explorer.',speed:1.04,handling:1.1},
@@ -66,4 +68,12 @@ const rows = [
  ['reef','Bubble Reef','A bright blue undersea adventure','Under the sea','#3daccb','#5ebbbf','#9ef5d5',['coral','kelp','fish'],16,.7],
  ['galaxy','Galaxy Grand Prix','To the stars and back together','Starstruck','#151238','#363052','#c690ff',['planet','crystal','satellite'],25,.55],
 ];
-export const TRACKS = rows.map((r,i)=>({id:r[0],index:i,name:r[1],description:r[2],badge:r[3],sky:r[4],ground:r[5],accent:r[6],props:r[7],hills:r[8],gravity:r[9],layout:layouts[i],length:2600+i*85,width:15+(i%3),road:['#657284','#705e59','#353d66','#4b426c','#6a8194','#657b8a'][i%6],night:[2,3,9,17,19].includes(i),water:[5,13,18].includes(i),grip:i===12?.76:1}));
+const classics = rows.map((r,i)=>({id:r[0],assetFamily:r[0],index:i,name:r[1],description:r[2],badge:r[3],sky:r[4],ground:r[5],accent:r[6],props:r[7],hills:r[8],gravity:r[9],layout:layouts[i],length:Math.round((2600+i*85)*1.55),width:15+(i%3),road:['#657284','#705e59','#353d66','#4b426c','#6a8194','#657b8a'][i%6],night:[2,3,9,17,19].includes(i),water:[5,13,18].includes(i),grip:i===12?.76:1}));
+
+export const TRACKS = classics.concat(TOUR_EXPANSION.map((course,i)=>{
+  const {id,name,description,badge,sky,ground,accent,layout,length,assetFamily} = course;
+  return {id,name,description,badge,sky,ground,accent,layout,length,assetFamily,
+    index:classics.length+i,width:15+i%3,props:course.zones[0][4],hills:Math.max(...course.heights),
+    road:classics.find(world=>world.id===assetFamily).road,night:!!course.night,water:!!course.water,
+    gravity:course.gravity??1,grip:course.grip??1};
+}));

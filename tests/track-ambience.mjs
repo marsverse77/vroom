@@ -22,8 +22,8 @@ try {
     const launchEvents = [];
     for (const passage of passages) {
       events.push({s: passage.start + 2, at: events.length * 2.2});
-      if (takeoffs.has(passage.kind)) {
-        const jump = jumps.find(j => j.s >= passage.start && j.s < passage.end);
+      const jump = jumps.find(j => j.s >= passage.start && j.s < passage.end);
+      if (takeoffs.has(passage.kind) && jump) {
         events.push({s: jump.s - 10, at: events.length * 2.2});
         launchEvents.push(events.length);
         events.push({s: jump.s, at: events.at(-1).at + .25});
@@ -81,7 +81,7 @@ try {
     }
     console.log(theme.id, 'RMS', rendered.all.rms.toFixed(4), 'peak', rendered.all.peak.toFixed(3));
   }
-  assert.equal(traces.size, 20);
+  assert.equal(traces.size, TRACKS.length);
 } finally {
   await browser.close();
 }

@@ -1,6 +1,7 @@
 import { chromium } from 'playwright';
 import { mkdir,writeFile } from 'node:fs/promises';
 import assert from 'node:assert/strict';
+import { CARS, TRACKS } from '../web/src/content.js';
 const out=new URL('../test-results/',import.meta.url);await mkdir(out,{recursive:true});
 const browser=await chromium.launch({headless:true,args:["--use-gl=angle","--use-angle=metal","--enable-webgl","--ignore-gpu-blocklist"],...(process.platform==='darwin'?{executablePath:'/Applications/Google Chrome.app/Contents/MacOS/Google Chrome'}:{})});
 const errors=[],report={machine:process.platform,physicalAndroid:false,viewports:[],profiles:[],tracks:[]};
@@ -19,17 +20,41 @@ for(const [w,h] of [[1280,800],[1024,600],[844,390],[390,844],[800,1280]]){
  assert.equal(await page.locator('.driver-plate h2').innerText(),startingBuddy);
  await page.waitForTimeout(300);await shot(`garage-${w}x${h}`);assert.deepEqual(await visibleControls(),[],`Garage clipping ${w}x${h}`);
  await page.getByRole('button',{name:'Pick paint',exact:true}).click();await page.getByRole('button',{name:'Ocean blue',exact:true}).click();assert.deepEqual(await visibleControls(),[],`Paint clipping ${w}x${h}`);await shot(`paint-${w}x${h}`);
- await page.getByRole('button',{name:'Pick a world',exact:true}).click();assert.equal(await page.locator('.track-card').count(),20);assert.deepEqual(await visibleControls(),[],`Tracks clipping ${w}x${h}`);await shot(`tracks-${w}x${h}`);
+ await page.getByRole('button',{name:'Pick a world',exact:true}).click();assert.equal(await page.locator('.track-card').count(),50);assert.deepEqual(await visibleControls(),[],`Tracks clipping ${w}x${h}`);await shot(`tracks-${w}x${h}`);
  await page.getByRole('button',{name:/start race/i}).click();await page.getByRole('button',{name:'Pause race',exact:true}).waitFor();await page.waitForTimeout(4000);await shot(`race-${w}x${h}`);assert.deepEqual(await visibleControls(),[],`Race clipping ${w}x${h}`);
  await page.getByRole('button',{name:'Pause race',exact:true}).click();await shot(`pause-${w}x${h}`);assert.deepEqual(await visibleControls(),[],`Pause clipping ${w}x${h}`);const t=await page.evaluate(()=>window.vroomDiagnostics().race.time);await page.waitForTimeout(250);assert.equal(await page.evaluate(()=>window.vroomDiagnostics().race.time),t);await page.getByRole('button',{name:'KEEP VROOMING ➜',exact:true}).click();
  await page.evaluate(()=>window.vroomQA.finish());await page.locator('.finish-stage .finish-place').waitFor();
  const result=await page.evaluate(()=>window.vroomDiagnostics().race);
+ assert.equal(result.lap,3);
+ assert.equal(result.finished,true);
  assert.equal(parseInt(await page.locator('.finish-place strong').innerText(),10),result.rank);
  assert.equal(await page.locator('.finish-title h1').innerText(),result.rank===1?'VICTORY!':'FINISH!');
  await shot(`victory-${w}x${h}`);assert.deepEqual(await visibleControls(),[],`Victory clipping ${w}x${h}`);report.viewports.push({width:w,height:h,flow:'home → garage → paint → tracks → race → pause → resume → victory',passed:true});
 }
 await page.setViewportSize({width:1280,height:800});
-for(let i=0;i<20;i++){await page.evaluate(i=>{window.vroomQA.select(i,i);return window.vroomQA.start();},i);await page.waitForTimeout(400);await page.evaluate(()=>{const r=window.vroomQA.get().race;window.vroomQA.warp(r.track.length*.48);});await page.waitForTimeout(200);await shot(`circuit-${String(i+1).padStart(2,'0')}`);const d=await page.evaluate(()=>window.vroomDiagnostics());assert.ok(d.graphics.chunks<=8);report.tracks.push({index:i,track:d.track,drawCalls:d.graphics.drawCalls,triangles:d.graphics.triangles,chunks:d.graphics.chunks});}
+assert.equal(TRACKS.length,50);
+for(const [index,theme] of TRACKS.entries()){
+ const car=index%CARS.length, lap=1+index%3;
+ await page.evaluate(async({car,index,lap})=>{
+   const qa=window.vroomQA;
+   qa.select(car,index);
+   await qa.start();
+   const race=qa.get().race;
+   qa.ready();
+   qa.warp(race.track.length*(lap-1+.48));
+   qa.set({speed:38});
+ },{car,index,lap});
+ await page.waitForTimeout(350);
+ await shot(`circuit-${String(index+1).padStart(2,'0')}`);
+ const d=await page.evaluate(()=>window.vroomDiagnostics());
+ assert.equal(d.screen,'race');
+ assert.equal(d.track,theme.id);
+ assert.equal(d.race.lap,lap);
+ assert.equal(await page.locator('#lap').innerText(),`LAP ${lap} / 3`);
+ assert.ok(d.graphics.chunks>0 && d.graphics.chunks<=8);
+ assert.ok(d.graphics.drawCalls>0 && d.graphics.triangles>0);
+ report.tracks.push({index,track:d.track,lap,drawCalls:d.graphics.drawCalls,triangles:d.graphics.triangles,chunks:d.graphics.chunks});
+}
 await page.evaluate(()=>{window.vroomQA.select(0,5);return window.vroomQA.start();});await page.waitForTimeout(3700);
 report.renderer=await page.evaluate(()=>{const gl=document.querySelector('canvas').getContext('webgl2'),ext=gl.getExtension('WEBGL_debug_renderer_info');return ext?gl.getParameter(ext.UNMASKED_RENDERER_WEBGL):'unavailable';});
 for(const preset of ['eco','auto','high']){await page.evaluate(p=>{const q=window.vroomQA;q.get().world.setQuality(p);q.resetSamples();},preset);await page.waitForTimeout(6500);const s=await page.evaluate(()=>window.vroomQA.samples());const ms=s.map(x=>x.frameMs).sort((a,b)=>a-b);report.profiles.push({preset,samples:s.length,meanFrameMs:ms.reduce((a,b)=>a+b,0)/ms.length,p95FrameMs:ms[Math.floor(ms.length*.95)],maxDrawCalls:Math.max(...s.map(x=>x.drawCalls)),maxTriangles:Math.max(...s.map(x=>x.triangles)),last:s.at(-1)});}

@@ -1,3 +1,4 @@
+import { TOUR_EXPANSION } from './tour-expansion.js';
 // Grade warnings follow the finished road profile, including the canyon's
 // rollers. Distances use the same arc-length frames as the tyres and camera.
 const wrap = (s, length) => ((s % length) + length) % length;
@@ -87,6 +88,10 @@ const palettes = {
   sunset: ['coast','#624960','#ffb182','#fff3c5'], crystal: ['orbit','#4a386e','#c4abff','#fff2e1'],
   reef: ['coast','#246375','#ffa584','#fff3bf'], galaxy: ['orbit','#3c365f','#a8b5ff','#fff1dc'],
 };
+for (const course of TOUR_EXPANSION) {
+  const [shape,dark,,cream] = palettes[course.assetFamily];
+  palettes[course.id] = [shape,dark,course.accent,cream];
+}
 const silhouettes = {
   trail: [[-1.6,-.90],[1.6,-.90],[1.68,.65],[1.27,1.11],[-1.25,1.11],[-1.68,.69]],
   rally: [[-1.65,-.51],[-1.12,-1.07],[1.12,-1.07],[1.65,-.51],[1.65,.50],[1.1,1.10],[-1.1,1.1],[-1.65,.5]],

@@ -14,7 +14,7 @@ export function makeLaunches(theme, fractions, length, sample) {
     const rise = [2.4, 3.45, 2.85, 3.1][i] + gradeCorrection;
     return {
       s, start:s - span, rise, gradeCorrection, halfWidth:theme.width / 2, gapEnd:s + [12, 20, 14, 15][i],
-      surface:materials[theme.id], power:[8.5, 11, 9.5, 10][i], spin:i % 2 === 1,
+      surface:materials[theme.assetFamily??theme.id], power:[8.5, 11, 9.5, 10][i], spin:i % 2 === 1,
     };
   });
 }

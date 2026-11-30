@@ -1,7 +1,9 @@
 import * as T from 'three';
+import { isTourModel, tourModelGeometry } from './tour-models.js';
 import { builder } from './models.js';
 import { erodedColumn,erodedArch,coastalHouse,leafyTree,pineTree,sailboat,dinosaur } from './scenic-mesh.js';
 export function propGeometry(type,lod=false,palmPart=null){
+ if(isTourModel(type)) return tourModelGeometry(type,lod);
  const b=builder(),{ball,cyl,tube}=b;
  const box=(c,x,y,z,w,h,d)=>b.add(new T.BoxGeometry(w,h,d),c,x,y,z);
  const cone=(c,x,y,z,r,h)=>cyl(c,x,y,z,0,r,h,0,0,lod?5:8);

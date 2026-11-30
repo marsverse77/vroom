@@ -74,7 +74,7 @@ test('signage joins the existing scenery draw, changes with location, and leaves
       existing?.dispose();
     }
   }
-  assert.equal(tracks.size,20);
+  assert.equal(tracks.size,TRACKS.length);
 });
 
 test('a flat road has no warnings; a sustained hill that crosses the grid is detected once', () => {

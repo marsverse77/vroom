@@ -54,7 +54,7 @@ test('arches, canopies and named passages clear the car across the jump and land
       for(const moment of track.moments.filter(m=>m.s>=ramp.start-70 && m.s<end+40)){
         const frame=track.sample(moment.s);
         const drop=theme.water?Math.max(2,frame.p.y):0;
-        const mesh=new Mesh(momentGeometry(moment.kind,theme.width,drop),material);
+        const mesh=new Mesh(momentGeometry(moment.kind,theme.width,drop,track.zone(moment.s).terrain),material);
         mesh.position.copy(frame.p);
         mesh.rotation.y=frame.angle;
         mesh.scale.set(moment.clearanceWidth,moment.clearanceScale,1);

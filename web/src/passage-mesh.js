@@ -72,6 +72,9 @@ class PassageBatch {
 const TAU=2*Math.PI;
 const both=[-1,1];
 const leafy=['#23775c','#39a064','#65c95e','#b9dd67'];
+const blossom=['#dc92a5','#efbbca','#f6ceca','#d88da7'];
+const oldgrowth=['#3d6c50','#508263','#557f57','#7c9761'];
+const vine=['#638a4c','#91af63','#6c924e','#a2af68'];
 const amber=['#ac532f','#d17a34','#f7ae43','#fad266'];
 
 function leaf(b,x,y,z,dx,dy,dz,width,tint) {
@@ -83,6 +86,10 @@ function leaf(b,x,y,z,dx,dy,dz,width,tint) {
 }
 
 function canopy(b,w,i,palette,type) {
+  const world=b.track.theme.id;
+  if(world==='sakura')palette=blossom;
+  else if(world==='redwood')palette=oldgrowth;
+  else if(world==='vineyard')palette=vine;
   const clearance=b.track.jumps.some(r=>b.distance>=r.start-14&&b.distance<r.gapEnd+95)?3.8:0;
   for(const side of both){
     const x=side*(w+2.6+2.1*Math.sin(i*1.61+side)**2),z=side*(2.5+3.2*Math.sin(i*1.7)),top=12.8+(i%3)*1.45+clearance,gold=type==='goldcanopy';
@@ -155,8 +162,15 @@ function strata(b,w,i,colors,steep=false) {
 const sandstone=['#b55437','#d87546','#f7aa63','#b96644','#df8554','#eea369','#fbc68a'];
 const blueice=['#398ab0','#74d4e5','#cff8f9','#6dc4df','#a2edfa','#e5fcfa'];
 const basalt=['#453d54','#493b52','#664754','#c65b40','#755256','#4d4058'];
+const bankColors={
+  salt:['#b7ad96','#d6ceba','#e5ddc8','#bfbca9','#eee9d7','#d9d2be','#f7efde'],
+  quarry:['#abacaa','#c9c8bb','#dfdfd3','#bcbdb9','#d5d4c8','#ece4d0','#f1edde'],
+  geyser:['#ac8776','#dda26d','#f3cc93','#bc927c','#be966f','#d6a375','#e4c492'],
+  pyramid:['#b58b4f','#d4aa67','#e3bf7e','#c19761','#dab078','#e5c585','#f1d499'],
+};
 function canyon(b,w,i,kind){
-  strata(b,w,i,sandstone,kind==='redwall');
+  const stone=bankColors[b.track.theme.id]??sandstone;
+  strata(b,w,i,stone,kind==='redwall');
   if(kind!=='wash')return;
   // Wheel tracks taper in and out at the outer half of the dirt route.
   for(const side of both)for(const dx of [-.67,.67]){
@@ -351,7 +365,7 @@ function festa(b,w,i,kind){
 function truss(b,w,i,kind){
   const metro=kind==='metrodeck',space=kind==='gantry',trestle=kind==='trestle';
   const steel=space?'#586f95':metro?'#554766':trestle?'#9e6038':'#b68e67';
-  const trim=space?'#6cf0f5':metro?'#fb7cce':trestle?'#ffc078':'#cbe1dd';
+  const trim=b.track.theme.assetFamily!==b.track.theme.id?b.track.theme.accent:space?'#6cf0f5':metro?'#fb7cce':trestle?'#ffc078':'#cbe1dd';
   const h=space?15:metro?12.3:12,step=metro?14:12;
   for(const side of both){
     const x=side*(w+2.4);
@@ -397,6 +411,7 @@ function sails(b,w,i,kind){
 }
 function shoots(b,w,i,kind){
   const kelp=kind==='kelp',snow=kind==='snowforest',fern=kind==='fernvalley';
+  const redwood=b.track.theme.id==='redwood',grass=b.track.theme.id==='safari'?['#a2a554','#bcb764','#d8bd6a','#c8ab5e']:leafy;
   for(const side of both)for(let k=0;k<(fern?3:4);k++){
     const x=side*(w+2.5+k%2*5),z=(k-1.5)*5+side*2,h=5+(i+k)%4*2.2;
     if(kelp){
@@ -406,21 +421,21 @@ function shoots(b,w,i,kind){
       b.ribbon(verts,edges,['#3eafa4','#6bb681','#4b9986'][k%3]);
       for(let j=1;j<6;j++)leaf(b,...verts[j],Math.cos(j*3)*1.5,1.2,Math.sin(j),.47,'#7ec78a');
     }else if(snow){
-      b.spar([x,-1,z],[x,h,z],.42,.18,'#766953');
+      b.spar([x,-1,z],[x,h,z],.42,.18,redwood?'#975f45':'#766953');
       for(let j=0;j<3;j++){
         const y=h*(.18+j*.22),r=2.7-j*.55;
-        b.spar([x,y,z],[x,y+h*.44,z],r,0,j%2?'#9bbfb1':'#66998c',7);
-        b.spar([x,y+h*.16,z],[x,y+h*.46,z],r*.7,0,'#ecfaf0',7);
+        b.spar([x,y,z],[x,y+h*.44,z],r,0,redwood?oldgrowth[j]:j%2?'#9bbfb1':'#66998c',7);
+        b.spar([x,y+h*.16,z],[x,y+h*.46,z],r*.7,0,redwood?'#648e69':'#ecfaf0',7);
       }
     }else if(fern){
       b.spar([x,-.5,z],[x,h*.5,z],.65,.36,'#8a7950');
       for(let j=0;j<6;j++){
         const a=j*TAU/6+i;
         const dx=Math.cos(a)*3.5,dz=Math.sin(a)*3.5;
-        leaf(b,x,h*.5,z,dx,1.9,dz,.65,leafy[j%4]);
+        leaf(b,x,h*.5,z,dx,1.9,dz,.65,grass[j%4]);
         for(let m=1;m<=2;m++)for(const edge of both){
           const t=m/3;
-          leaf(b,x+dx*t,h*.5+1.9*t,z+dz*t,dx*.2-dz*.27*edge,.4,dz*.2+dx*.27*edge,.28,leafy[(j+m)%4]);
+          leaf(b,x+dx*t,h*.5+1.9*t,z+dz*t,dx*.2-dz*.27*edge,.4,dz*.2+dx*.27*edge,.28,grass[(j+m)%4]);
         }
       }
     }
@@ -512,7 +527,7 @@ function machine(b,w,i,kind){
         b.spar([a,h-.9,-13],[a,h+1,13],.38,.38,palette[(i+j)%4],7);
       }
       b.spar([side*top,-2,0],[side*top,h+.7,0],.57,.5,'#f5c46a',6);
-      if(side===1)b.arch(w+2.8,12.4,1,0,.75,palette[(i+2)%4]);
+      if(side===1)b.arch(w+4,16.2,1,0,.75,palette[(i+2)%4]);
     }else if(kind==='lander'){
       for(let k=0;k<3;k++){
         const xx=x+side*(k-1)*2,zz=z+(k%2?3:-2);

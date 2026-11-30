@@ -1,6 +1,8 @@
 // Start/end are lap fractions. Each installation follows the road spline, so a
 // curved tunnel, gorge or viaduct keeps its opening centred on the drivable lane.
+import { TOUR_EXPANSION } from './tour-expansion.js';
 export const PASSAGES = {
+  ...Object.fromEntries(TOUR_EXPANSION.map(course=>[course.id,course.passages])),
   meadow: [['fair', .016,.13], ['orchard', .23,.36], ['fair', .86,.94]],
   canyon: [['redwall', .014,.14], ['wash', .39,.53], ['redwall', .78,.9]],
   station: [['gantry', .014,.13], ['solarsail', .34,.47], ['gantry', .57,.66], ['solarsail', .83,.92]],
@@ -26,7 +28,7 @@ export const PASSAGES = {
 // Each motif uses a world-fixed spacing. Chunk ownership is assigned by the
 // centre of a module: moving the streaming window never doubles a structure.
 export function routePassages(id, length) {
-  return PASSAGES[id].map(([kind, from, to]) => ({kind, name:PASSAGE_NAMES[kind], start:from*length, end:to*length}));
+  return PASSAGES[id].map(([kind, from, to, name]) => ({kind, name:name??PASSAGE_NAMES[kind], start:from*length, end:to*length}));
 }
 
 // Vertical relief is applied to track frames before rendering and physics use
@@ -59,4 +61,4 @@ const highlight={
   ice:'icevault', pirate:'rigging', dino:'fossil', toy:'marblerun', sunset:'trestle',
   crystal:'crystalvault', reef:'wreck', galaxy:'vortex',
 };
-export const SIGNATURES=Object.fromEntries(Object.entries(highlight).map(([id,kind])=>[id,PASSAGE_NAMES[kind]]));
+export const SIGNATURES=Object.fromEntries([...Object.entries(highlight).map(([id,kind])=>[id,PASSAGE_NAMES[kind]]), ...TOUR_EXPANSION.map(course=>[course.id,course.signature])]);

@@ -38,7 +38,7 @@ const heights={
 export function terrainHeight(track,s,x,roadY,limit) {
   const edge=track.theme.width/2+1,off=Math.abs(x);
   const wave=Math.sin(s*.015+x*.018)*.45+.7;
-  const hill=roadY-.12+Math.max(0,off-edge-1)/50*(heights[track.theme.id]??7)*wave;
+  const hill=roadY-.12+Math.max(0,off-edge-1)/50*(heights[track.theme.assetFamily??track.theme.id]??7)*wave;
   // Roll the outermost flank into the shared lower ground. A high road no
   // longer leaves a floating shelf when seen from the next bend below.
   const t=Math.max(0,Math.min(1,((off-edge)/(limit-edge)-.64)/.36));

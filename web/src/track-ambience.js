@@ -54,6 +54,36 @@ const calls = {
   bubbles: [tone(0,.16,303,590,720,.047),tone(.21,.12,512,885,1140,.033),tone(.48,.18,346,659,775,.038)],
   hull: [tone(0,.8,180,285,142,.03,'triangle'),air(.1,.62,320,810,365,.14,2),tone(.63,.49,226,308,164,.021)],
   comet: [air(0,.61,2050,3170,1070,.11),tone(.02,.58,1740,1300,610,.023)],
+  canalBell: [tone(0,.94,516,514,509,.027),tone(.01,.63,1286,1270,1260,.012),tone(.42,.73,771,767,762,.025)],
+  hornbill: [tone(0,.17,449,756,523,.037,'triangle'),tone(.19,.15,375,610,474,.032,'triangle'),tone(.58,.39,427,671,398,.023)],
+  fjordCreak: [tone(0,.68,292,356,246,.027,'triangle'),air(.15,.55,420,830,510,.09,1.8),tick(.7,720,.15)],
+  bambooKnock: [tone(0,.13,734,577,513,.047,'triangle'),tone(.17,.11,948,805,721,.035),tone(.43,.17,649,543,431,.035,'triangle')],
+  escapement: [tick(0,1590,.18),tick(.29,710,.23),tone(.59,.31,405,404,395,.021),tick(.60,1590,.17)],
+  steamJet: [air(0,1.13,390,2410,1270,.275,1),air(.19,.78,1160,3180,1870,.115),tone(.06,.36,122,190,139,.019)],
+  shear: [tick(0,2330,.18),tick(.09,1290,.19),air(.31,.28,1330,2150,1150,.092)],
+  burner: [air(0,1.03,230,1730,405,.25),air(.23,.53,530,2260,790,.16),tick(.02,2080,.1)],
+  spore: [tone(0,.59,881,889,870,.028),tone(.23,.69,1111,1090,1080,.022),tone(.51,.62,1480,1455,1442,.014)],
+  cableHoist: [tone(0,.67,232,339,258,.027,'triangle'),air(.04,.59,480,1130,690,.158,2),tick(.69,640,.24)],
+  sandFlute: [air(0,1.03,740,1740,905,.126,1.8),tone(.04,.61,600,788,620,.019),tone(.3,.39,880,1010,903,.011)],
+  peeper: [tone(0,.19,1680,2170,2020,.032),tone(.31,.17,1580,1960,1830,.027),tone(.69,.11,1340,1800,1600,.019)],
+  steamWhistle: [tone(0,.85,480,545,533,.034,'triangle'),tone(.02,.81,609,681,668,.024),air(0,.94,940,1740,1060,.114)],
+  reedbird: [tone(0,.15,1540,2380,2050,.03),tone(.18,.15,1660,2490,2110,.028),tone(.54,.20,2100,2670,2190,.023)],
+  domeRelay: [tone(0,.18,522,522,521,.028),tone(.29,.18,784,784,783,.018),tick(.59,970,.13)],
+  camelBell: [tone(0,.37,978,970,962,.029,'triangle'),tone(.015,.34,1550,1533,1502,.013),tone(.43,.44,802,794,781,.025)],
+  calliope: [tone(0,.25,659,667,657,.027,'triangle'),tone(.27,.24,784,791,783,.026),tone(.54,.36,988,997,983,.023,'triangle')],
+  rootSplash: [air(0,.41,430,1820,810,.18),tone(.11,.14,394,733,870,.035),tone(.47,.09,590,810,970,.022)],
+  stoneWedge: [tick(0,2320,.28),tone(.012,.30,613,534,497,.026,'triangle'),tick(.47,1980,.22),tone(.49,.28,540,490,449,.027)],
+  farThunder: [air(0,1.48,160,383,120,.28),tone(.12,.71,88,108,74,.026),air(.55,.88,297,560,195,.13)],
+  gardenBell: [tone(0,1.04,610,605,598,.034),tone(.01,.78,966,958,947,.015),tone(.04,.44,1617,1609,1580,.009)],
+  mantaWash: [air(0,1.20,142,530,213,.175,.68),tone(.09,.84,199,286,193,.023),tone(.48,.54,281,360,268,.014)],
+  sailcloth: [air(0,.31,1090,2370,1410,.17),air(.33,.22,1050,2080,1210,.12),tick(.56,1510,.13)],
+  honeyBee: [tone(0,.73,265,317,244,.022,'triangle'),tone(.04,.61,528,630,486,.009,'triangle'),air(.08,.52,795,1195,780,.056,2)],
+  padVent: [air(0,1.14,379,1580,708,.22),tone(.16,.59,127,152,115,.021,'triangle'),tick(.96,1340,.12)],
+  clayClink: [tone(0,.21,992,939,912,.033),tone(.08,.16,1341,1250,1227,.023),tone(.38,.28,744,723,702,.032)],
+  woodpecker: [tick(0,1180,.24),tick(.09,1290,.21),tick(.17,1320,.19),tick(.25,1350,.18),tick(.32,1400,.16)],
+  bladeWash: [air(0,.69,340,1180,412,.162),air(.78,.60,375,1060,407,.118)],
+  iceRadar: [tone(0,.16,717,733,744,.024),tone(.33,.21,1075,1100,1120,.022),air(.61,.52,1280,2670,1470,.094,2)],
+  paperFold: [air(0,.14,1340,2960,1440,.175,1.4),tick(.09,2050,.15),air(.21,.29,1120,2430,1260,.159),tick(.51,1900,.093)],
   portal: [tone(0,1.03,135,320,810,.043,'triangle'),tone(.14,.92,205,476,1190,.025),air(.25,.89,380,1750,3260,.21)],
 };
 
@@ -71,6 +101,21 @@ const worlds = {
   dino: bed(1150,.115,6.1,'sauropod'),     toy: bed(1020,.077,3.6,'marbles'),
   sunset: bed(1290,.090,6.7,'cricket'),    crystal: bed(740,.071,8.4,'drip',196),
   reef: bed(355,.155,5.9,'bubbles'),       galaxy: bed(520,.083,8.8,'comet',110),
+  lantern: bed(734,.107,6.2,'canalBell'),       safari: bed(1230,.123,5.2,'hornbill'),
+  aurora: bed(1070,.094,8.6,'fjordCreak'),      bamboo: bed(1730,.099,6.7,'bambooKnock'),
+  clockwork: bed(815,.074,4.3,'escapement',98), geyser: bed(989,.142,5.1,'steamJet'),
+  vineyard: bed(1830,.087,6.8,'shear'),         balloon: bed(1470,.108,8.3,'burner'),
+  mushroom: bed(603,.071,8.1,'spore',164),      harbor: bed(723,.147,5.4,'cableHoist'),
+  pyramid: bed(915,.104,8.0,'sandFlute'),       bayou: bed(1410,.112,7.1,'peeper'),
+  alpine: bed(1680,.099,7.7,'steamWhistle'),    tulip: bed(1880,.084,6.5,'reedbird'),
+  observatory: bed(1170,.066,9.3,'domeRelay'),  oasis: bed(1140,.110,6.4,'camelBell'),
+  carnival: bed(1270,.089,4.4,'calliope'),      mangrove: bed(915,.142,5.7,'rootSplash'),
+  quarry: bed(658,.121,5.3,'stoneWedge'),       thunder: bed(525,.158,8.7,'farThunder'),
+  sakura: bed(1640,.079,7.3,'gardenBell'),      kelp: bed(308,.148,7.9,'mantaWash'),
+  salt: bed(1520,.122,8.2,'sailcloth'),         honey: bed(1590,.078,5.5,'honeyBee'),
+  rocket: bed(675,.105,5.6,'padVent',88),       pottery: bed(1230,.089,5.8,'clayClink'),
+  redwood: bed(1340,.120,7.5,'woodpecker'),     turbine: bed(898,.137,4.9,'bladeWash'),
+  geysermoon: bed(430,.075,8.5,'iceRadar',127), paper: bed(1950,.077,4.8,'paperFold'),
 };
 
 // Air colour and gain multipliers are blended by position before each entrance.
@@ -97,6 +142,26 @@ const sites = {
   geodes: site('geode',1.24,.86),         crystalvault: site('prism',.66,1.05),
   kelp: site('bubbles',.79,1.16),         wreck: site('hull',.57,.81),
   comets: site('comet',1.72,1.06),        vortex: site('sail',2.12,1.43,'portal'),
+};
+
+// The touring circuits reuse road construction types. Their local sound follows
+// the named location (a bamboo nursery and a dinosaur valley share a canopy).
+const tourSites = {
+  lantern: ['canalBell','buoy','canalBell'], safari: ['hornbill','gravel','echo'],
+  aurora: ['fjordCreak','iceping','snowdrift'], bamboo: ['bambooKnock','rope','reedbird'],
+  clockwork: ['escapement','cogs','servo'], geyser: ['steamJet','ember','steamJet'],
+  vineyard: ['shear','finch','leaves'], balloon: ['burner','kite','rope'],
+  mushroom: ['spore','drip','spore'], harbor: ['harbor','cableHoist','tram'],
+  pyramid: ['sandFlute','gravel','echo'], bayou: ['peeper','frog','rootSplash'],
+  alpine: ['snowdrift','steamWhistle','icefall'], tulip: ['reedbird','mill','leaves'],
+  observatory: ['domeRelay','servo','comet'], oasis: ['camelBell','rootSplash','sandFlute'],
+  carnival: ['calliope','marbles','cogs'], mangrove: ['rootSplash','buoy','rope'],
+  quarry: ['gravel','stoneWedge','cableHoist'], thunder: ['rope','farThunder','sailcloth'],
+  sakura: ['finch','gardenBell','leaves'], kelp: ['mantaWash','bubbles','hull'],
+  salt: ['sailcloth','gravel','kite'], honey: ['honeyBee','honeyBee','stretch'],
+  rocket: ['padVent','servo','thruster'], pottery: ['clayClink','ember','clayClink'],
+  redwood: ['woodpecker','leaves','echo'], turbine: ['bladeWash','mill','sailcloth'],
+  geysermoon: ['iceRadar','icefall','steamJet'], paper: ['paperFold','kite','paperFold'],
 };
 
 const noiseCache = new WeakMap();
@@ -148,8 +213,10 @@ export function createTrackAmbience(context, destination, track) {
     drone.start();
   }
 
-  const sections = track.passages.map(p => {
-    const settings = sites[p.kind];
+  const sections = track.passages.map((p, index) => {
+    const structure = sites[p.kind] ?? site(world.call, 1, 1);
+    const localCall = tourSites[track.theme.id]?.[index];
+    const settings = localCall ? {...structure, call: localCall} : structure;
     const takeoff = settings.jumpCall && track.jumps.find(j => j.s >= p.start && j.s < p.end);
     return {...p, settings, trigger: takeoff ? takeoff.s - 8 : null};
   });

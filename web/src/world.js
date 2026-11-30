@@ -1,16 +1,19 @@
+import { roadGameMarkers } from './road-game-props.js';
 import * as T from 'three';
 import { propGeometry } from './scenery.js';
+import { scenicLandmarks, sceneryAnchor } from './scenery-placement.js';
+import { TOUR_BY_ID } from './tour-expansion.js';
 import { breakableModel, breakableMaterial } from './breakables.js';
 import { makeCar,disposeObject } from './models.js';
 import { rivalRoster } from './rivals.js';
 import { mod } from './track.js';
-import { CRUISE_SPEED, BOOST_SPEED } from './sim.js';
+import { CRUISE_SPEED, BOOST_SPEED, roadGap } from './sim.js';
 import { applyDecal } from './decals.js';
 import { WORLD_STYLE,projectUV,landmarkGeometry,skyGeometry,skyMaterial } from './environment.js';
 import { momentGeometry } from './moments.js';
 import { passageGeometry, passageMaterial } from './passage-mesh.js';
 import { rewardStar } from './scenic-mesh.js';
-import { terrainMesh,terrainHeight } from './terrain.js';
+import { terrainMesh } from './terrain.js';
 import { launchMesh } from './launch-mesh.js';
 import { flightHeight } from './jump-physics.js';
 import { Atmosphere,LIGHTING } from './atmosphere.js';
@@ -49,7 +52,7 @@ export class World {
  snapshot(){this.photoTime=.72;}
  setPaused(value){this.paused=value;this.pauseRendered=false;}
  clear(){
-  this.photoTime=0;this.inPhoto=false;this.paused=false;this.pauseRendered=false;this.atmosphere=null;
+  this.photoTime=0;this.inPhoto=false;this.paused=false;this.pauseRendered=false;this.atmosphere=null;this.roadMarkers=null;
   this.root.clear();
   // Three polls shader programs asynchronously. A canceled launch detaches
   // its scene immediately but lets that poll finish before freeing its assets.
@@ -171,7 +174,7 @@ export class World {
   this.momentCache=new Map();
   for(const m of this.track.moments){
    if(this.momentCache.has(m.kind))continue;
-   const geometry=momentGeometry(m.kind,th.width,th.water?Math.max(2,this.track.sample(m.s).p.y):0);
+   const geometry=momentGeometry(m.kind,th.width,th.water?Math.max(2,this.track.sample(m.s).p.y):0,this.track.zone(m.s).terrain);
    this.momentCache.set(m.kind,geometry);this.sharedGeometries.push(geometry);
    yield;
   }
@@ -187,13 +190,13 @@ export class World {
 
  }
  *buildRace(track,def,paint){this.clear();this.samples=[];this.sampleTime=0;this.goodTime=0;this.mode='race';this.camera.fov=56;this.camera.updateProjectionMatrix();this.cinema=0;this.track=track;const th=track.theme,style={...WORLD_STYLE[th.id],...LIGHTING[th.id]};this.lighting=LIGHTING[th.id];this.scene.background=new T.Color(style.horizon);this.scene.fog=new T.Fog(style.horizon,220,720);this.hemi.color.set(style.sky);this.hemi.groundColor.set(style.ground);this.hemi.intensity=style.fill;this.sun.color.set(style.sun);this.sun.intensity=style.power;this.sunOffset.fromArray(style.direction);yield* this.createShared();
-  const water=th.water||th.id==='volcano';const floorMap=water?this.texture(`./art/materials/prop-${th.id==='volcano'?15:2}.webp`):this.texture(`./art/materials/${th.id}-terrain.webp`);const floorG=new T.PlaneGeometry(12000,12000);floorG.attributes.uv.array.forEach((v,i,a)=>a[i]=v*400);const floor=new T.Mesh(floorG,mat('#ffffff',{map:floorMap}));floor.rotation.x=-Math.PI/2;floor.position.y=-9;this.root.add(floor);this.garageObjects=[floor];this.waterMap=water?floorMap:null;
+  const water=th.water||th.id==='volcano';const floorMap=water?this.texture(`./art/materials/prop-${th.id==='volcano'?15:2}.webp`):this.texture(`./art/materials/${th.id}-terrain.webp`);const floorG=new T.PlaneGeometry(12000,12000);floorG.attributes.uv.array.forEach((v,i,a)=>a[i]=v*400);const floor=new T.Mesh(floorG,mat('#ffffff',{map:floorMap}));floor.rotation.x=-Math.PI/2;floor.position.y=-9;this.root.add(floor);this.garageObjects=[floor];this.roadMarkers=roadGameMarkers(track);this.root.add(this.roadMarkers.group);this.garageObjects.push(this.roadMarkers.group);this.waterMap=water?floorMap:null;
   if(th.water)floor.position.y=0;
   if(th.water)floor.material.onBeforeCompile=shader=>{shader.fragmentShader=shader.fragmentShader.replace('#include <map_fragment>','#include <map_fragment>\n diffuseColor.rgb = mix(vec3(0.025,0.38,0.48), diffuseColor.rgb, 0.42);');};
   this.sky=new T.Mesh(skyGeometry(),skyMaterial(style));this.sky.userData.sky=true;this.sky.renderOrder=-4;this.root.add(this.sky);this.garageObjects.push(this.sky);
-  floor.visible=!['station','galaxy','rainbow'].includes(th.id);this.atmosphere=new Atmosphere(th.id,path=>this.texture(path));this.root.add(this.atmosphere);this.garageObjects.push(this.atmosphere);
+  floor.visible=!['station','galaxy','rainbow'].includes(th.assetFamily||th.id);this.atmosphere=new Atmosphere(th.id,path=>this.texture(path));this.root.add(this.atmosphere);this.garageObjects.push(this.atmosphere);
   // Large authored silhouettes establish each world's identity, in four locations.
-  const lg=landmarkGeometry(th.id),lm=mat('#ffffff',{vertexColors:true,map:['canyon','volcano','ice','crystal'].includes(th.id)?this.materials.cliff.map:th.id==='galaxy'?this.texture('./art/materials/prop-4.webp'):null});const landmarks=[];for(let i=0;i<(th.id==='beach'?2:4);i++){const f=track.sample(track.length*(.08+i*(th.id==='beach'?.5:.24))),p=f.p.clone().addScaledVector(f.right,35+(i%2)*20);landmarks.push({p,angle:f.angle+Math.PI,sy:1+(i%2)*.3});}const big=this.instances(lg,lm,landmarks,this.root);big.castShadow=true;this.garageObjects.push(big);
+  const lg=landmarkGeometry(th.id),lm=mat('#ffffff',{vertexColors:true,map:['canyon','volcano','ice','crystal'].includes(th.id)?this.materials.cliff.map:th.id==='galaxy'?this.texture('./art/materials/prop-4.webp'):null});const expansion=TOUR_BY_ID[th.id];const landmarks=expansion?scenicLandmarks(track,expansion.model):[];if(!expansion)for(let i=0;i<(th.id==='beach'?2:4);i++){const f=track.sample(track.length*(.08+i*(th.id==='beach'?.5:.24))),p=f.p.clone().addScaledVector(f.right,35+(i%2)*20);landmarks.push({p,angle:f.angle+Math.PI,sy:1+(i%2)*.3});}const big=this.instances(lg,lm,landmarks,this.root);big.castShadow=true;this.garageObjects.push(big);
   yield;
   this.player=makeCar(def,paint);applyDecal(this.player,this.decal);this.root.add(this.player);
   // A small diffuse bounce from the luminous track keeps the driver's paint
@@ -300,13 +303,14 @@ export class World {
  updateRivals(race){
   let nearest=-1,second=-1,firstGap=Infinity,secondGap=Infinity;
   for(let i=0;i<this.buddies.length;i++){
-    const car=this.buddies[i],s=race.buddies[i],ds=s-race.s;
+    const car=this.buddies[i],s=race.buddies[i],ds=roadGap(race.s,s,this.track.length);
     car.visible=ds> -14&&ds<200;
     if(!car.visible)continue;
     const lane=race.buddyLanes[i]+race.buddyOffsets[i];
     let hop=0;
+    const lapDistance=mod(s,this.track.length);
     for(const ramp of this.track.jumps){
-      const t=(s-ramp.s)/Math.max(1,race.buddySpeeds[i]);
+      const t=(lapDistance-ramp.s)/Math.max(1,race.buddySpeeds[i]);
       if(t>=0&&t<4&&Math.abs(lane)<=ramp.halfWidth)hop=Math.max(hop,flightHeight(ramp,this.track.theme.gravity,t));
     }
     if(race.buddySlow[i]>0)hop+=Math.sin(race.buddySlow[i]/.65*Math.PI)*.24;
@@ -374,15 +378,21 @@ export class World {
   const dash=[],props=new Map();
   for(let s=start;s<end;s+=6){if(this.track.jumps.some(r=>s+3>=r.start-35&&s+3<=r.gapEnd+13))continue;const f=this.track.sample(s+3);if(Math.floor(s/6)%2===0&&this.track.zone(s).surface==='lane'){const p=f.p.clone();p.y+=.065;dash.push({p,angle:f.angle});}}
   this.instances(this.geos.dash,this.materials.dash,dash,group);
-  for(let j=0,s=start+8;s<end;s+=13,j++){const f=this.track.sample(s),localZone=this.track.zone(s),hash=Math.sin(s*12.9898)*43758.5453,rand=hash-Math.floor(hash),type=localZone.props[j%localZone.props.length];for(const side of [-1,1]){if((localZone.terrain==='cliff'||localZone.terrain==='coast'||localZone.terrain==='bridge')&&side<0)continue;if(localZone.terrain==='bridge'&&this.track.theme.water&&type!=='ship')continue;const offset=side*(w+8+rand*20),p=f.p.clone().addScaledVector(f.right,offset);const limit=localZone.terrain==='bridge'?90:this.track.landReach(s,side);
-    if(localZone.terrain!=='bridge'&&Math.abs(offset)>limit-2)continue;
-    p.y=terrainHeight(this.track,s,offset,f.p.y,limit);
-    if(localZone.terrain==='bridge'&&!['planet','satellite','cloud','rainbow','balloon'].includes(type))p.y=this.track.theme.water?.7:-8;const size=.8+rand*.7;if(!props.has(type))props.set(type,[]);props.get(type).push({p,angle:['house','diner','building','ruin'].includes(type)?f.angle-side*Math.PI/2:rand*6.28,sx:size,sy:size,sz:size});}}
+  for(let j=0,s=start+8;s<end;s+=13,j++){
+   const frame=this.track.sample(s),zone=this.track.zone(s),type=zone.props[j%zone.props.length];
+   const hash=Math.sin(s*12.9898)*43758.5453,random=hash-Math.floor(hash);
+   for(const side of [-1,1]){
+    const item=sceneryAnchor(this.track,s,frame,zone,type,side,random);
+    if(!item)continue;
+    if(!props.has(type))props.set(type,[]);
+    props.get(type).push(item);
+   }
+  }
   group.userData.propMeshes=[];
   for(const [type,items] of props){const cache=this.propCache.get(type),m=this.instances(cache.near,this.propMaterials[type]||this.materials.props,items,group);m.userData.type=type;group.userData.propMeshes.push(m);if(type==='palm'){const trunk=this.instances(this.propCache.get('palm-trunk').near,this.propMaterials['palm-trunk'],items,group);trunk.userData.type='palm-trunk';group.userData.propMeshes.push(trunk);}if(['house','diner','building','ruin'].includes(type)){const tall=type==='building'?3:1;this.instances(this.facadeGeometry,this.facadeMaterial,items.map(v=>({...v,p:v.p.clone().add(new T.Vector3(0,2*tall*v.sy,0)),sy:v.sy*tall})),group);}}
   if(['meadow','beach','city','sunset','toy'].includes(this.track.theme.id)){const items=[];for(let s=start+10;s<end;s+=25){const f=this.track.sample(s);items.push({p:f.p.clone().addScaledVector(f.right,w+2.2),angle:f.angle});}this.instances(this.propCache.get(index%3?'cone':'tire').near,this.materials.props,items,group);}
   {for(let s=start+10;s<end;s+=28){if(this.track.zone(s).terrain!=='tunnel'||this.track.jumps.some(r=>s>r.start-16&&s<r.gapEnd+60)||this.track.passages.some(p=>s>=p.start&&s<p.end))continue;const f=this.track.sample(s);const arch=new T.Mesh(this.propCache.get('arch')?.near||this.propCache.values().next().value.near,this.materials.cliff);arch.scale.set((w+3)/3.5,2.8,1.5);arch.position.copy(f.p);arch.rotation.y=f.angle;group.add(arch);}}
-  if(!['station','galaxy','rainbow'].includes(this.track.theme.id)){const supports=[];for(let s=start;s<end;s+=22){if(this.track.zone(s).terrain!=='bridge'||this.track.isGap(s))continue;const f=this.track.sample(s);for(const sign of [-1,1]){const p=f.p.clone().addScaledVector(f.right,sign*w);const h=Math.max(4,p.y+8);p.y-=h/2;supports.push({p,angle:f.angle,sx:5,sy:h/.65,sz:1.6});}}this.instances(this.geos.rail,this.materials.cliff,supports,group);}
+  if(!['station','galaxy','rainbow'].includes(this.track.theme.assetFamily||this.track.theme.id)){const supports=[];for(let s=start;s<end;s+=22){if(this.track.zone(s).terrain!=='bridge'||this.track.isGap(s))continue;const f=this.track.sample(s);for(const sign of [-1,1]){const p=f.p.clone().addScaledVector(f.right,sign*w);const h=Math.max(4,p.y+8);p.y-=h/2;supports.push({p,angle:f.angle,sx:5,sy:h/.65,sz:1.6});}}this.instances(this.geos.rail,this.materials.cliff,supports,group);}
   const padItems=this.track.pads.filter(p=>p.s>=start&&p.s<end).map(p=>{
     const f=this.track.sample(p.s);
     return {p:f.p.clone().addScaledVector(f.right,p.lane).add(new T.Vector3(0,.14,0)),angle:f.angle,rx:-Math.asin(f.t.y)};
@@ -408,6 +418,7 @@ export class World {
   }
   group.userData.breakables=[];
   group.userData.breakCount=0;
+  group.userData.breakLap=1;
   for(const [kind,obstacles] of batches){
     const mesh=new T.InstancedMesh(this.breakables.get(kind).intact,this.materials.breakable,obstacles.length);
     obstacles.forEach((o,i)=>{
@@ -423,20 +434,29 @@ export class World {
     mesh.receiveShadow=true;
     mesh.castShadow=true;
     group.add(mesh);
-    group.userData.breakables.push({mesh,obstacles});
+    group.userData.breakables.push({mesh,obstacles,intact:mesh.instanceMatrix.array.slice()});
   }
  }
- hideBrokenProps(hits){
+ hideBrokenProps(hits,lap=1){
   for(const group of this.chunks.values()){
-    if(group.userData.breakCount===hits.size) continue;
-    group.userData.breakCount=hits.size;
-    for(const {mesh,obstacles} of group.userData.breakables) obstacles.forEach((o,i)=>{
-      if(!hits.has(o.index)) return;
-      dummy.scale.setScalar(0);
-      dummy.updateMatrix();
-      mesh.setMatrixAt(i,dummy.matrix);
-      mesh.instanceMatrix.needsUpdate=true;
-    });
+    const data=group.userData;
+    const newLap=data.breakLap!==lap;
+    if(!newLap && data.breakCount===hits.size)continue;
+    data.breakLap=lap;
+    data.breakCount=hits.size;
+    for(const {mesh,obstacles,intact} of data.breakables){
+      if(newLap){
+        mesh.instanceMatrix.array.set(intact);
+        mesh.instanceMatrix.needsUpdate=true;
+      }
+      obstacles.forEach((o,i)=>{
+        if(!hits.has(o.index))return;
+        dummy.scale.setScalar(0);
+        dummy.updateMatrix();
+        mesh.setMatrixAt(i,dummy.matrix);
+        mesh.instanceMatrix.needsUpdate=true;
+      });
+    }
   }
  }
  stream(s,immediate=false){
@@ -511,7 +531,7 @@ export class World {
  }
  update(race,dt,time,reduced=false){this.reduced=reduced;
   if(this.mode==='garage'){if(this.player)this.player.rotation.y=this.garageStage==='picker' ? -.48+(this.pickerAngle||0) : (reduced?0:Math.sin(time*.25)*.13)+(this.garageStage==='home'?.32:-.48);return;}
-  this.stream(race.s);this.placeCar(this.player,race.s,race.lateral,race.jump,race.heading);if(race.spinning&&race.jump>0){const t=Math.min(1,(race.airTime-race.spinStart)/Math.max(.2,race.jumpDuration-race.spinStart-.12));this.player.rotation.y+=t*t*(3-2*t)*Math.PI*2;}
+  this.stream(race.s);this.roadMarkers.update(race);this.placeCar(this.player,race.s,race.lateral,race.jump,race.heading);if(race.spinning&&race.jump>0){const t=Math.min(1,(race.airTime-race.spinStart)/Math.max(.2,race.jumpDuration-race.spinStart-.12));this.player.rotation.y+=t*t*(3-2*t)*Math.PI*2;}
   this.player.userData.wheels.forEach(w=>w.rotation.x-=race.speed*dt*1.4);this.player.userData.flames.forEach(f=>{f.visible=race.boosting;f.scale.y=1+Math.sin(time*35)*.2;});
   if(race.bumpTime>0){this.player.position.y+=Math.sin(race.bumpTime/.5*Math.PI)*.22;this.player.rotation.z+=Math.sin(race.bumpTime*22)*race.bumpTime*.3;this.player.rotation.y+=Math.sin(race.bumpTime*16)*race.bumpTime*.16;}
   const f=this.track.sample(race.s,this.cameraFrame);
@@ -567,8 +587,8 @@ export class World {
   this.sky.position.copy(this.camera.position);this.atmosphere?.update(this.camera,time);if(this.waterMap){this.waterMap.offset.x=time*.004;this.waterMap.offset.y=Math.sin(time*.1)*.015;}
   this.materials.pad.opacity=.86+Math.sin(time*5)*.14;
   for(const group of this.chunks.values())if(group.userData.stars){const mesh=group.userData.starMesh;group.userData.stars.forEach((p,i)=>{const sf=this.track.sample(p.s,this.effectFrame);dummy.position.copy(sf.p).addScaledVector(sf.right,p.lane);dummy.position.y+=1.3+Math.sin(time*3+p.index)*.18;dummy.rotation.set(0,time*1.5,0);dummy.scale.setScalar(race.collected.has(p.index)?0:1);dummy.updateMatrix();mesh.setMatrixAt(i,dummy.matrix);});mesh.instanceMatrix.needsUpdate=true;}
-  this.hideBrokenProps(race.hitObstacles);
-  for(const group of this.chunks.values())if(group.userData.guests){const mesh=group.userData.guestMesh;group.userData.guests.forEach((o,i)=>{const f=this.track.sample(o.s,this.effectFrame),near=T.MathUtils.smoothstep(race.s,o.s-45,o.s-18),lane=o.lane+Math.sign(o.lane)*near*6;dummy.position.copy(f.p).addScaledVector(f.right,lane);dummy.position.y+=.3+Math.sin(time*3+o.index)*.15+Math.sin(near*Math.PI)*2;dummy.rotation.set(0,f.angle+Math.PI,Math.sin(time*4)*.04);dummy.scale.setScalar(1.15);dummy.updateMatrix();mesh.setMatrixAt(i,dummy.matrix);});mesh.instanceMatrix.needsUpdate=true;}
+  this.hideBrokenProps(race.hitObstacles,race.lap);
+  for(const group of this.chunks.values())if(group.userData.guests){const mesh=group.userData.guestMesh;group.userData.guests.forEach((o,i)=>{const f=this.track.sample(o.s,this.effectFrame),near=T.MathUtils.smoothstep(race.lapDistance,o.s-45,o.s-18),lane=o.lane+Math.sign(o.lane)*near*6;dummy.position.copy(f.p).addScaledVector(f.right,lane);dummy.position.y+=.3+Math.sin(time*3+o.index)*.15+Math.sin(near*Math.PI)*2;dummy.rotation.set(0,f.angle+Math.PI,Math.sin(time*4)*.04);dummy.scale.setScalar(1.15);dummy.updateMatrix();mesh.setMatrixAt(i,dummy.matrix);});mesh.instanceMatrix.needsUpdate=true;}
   if(race.boosting&&!reduced){for(let n=0;n<2;n++){const i=this.particleIndex++%80,j=i*3,p=this.player.position;this.particlePositions[j]=p.x+(Math.random()-.5)*1.5;this.particlePositions[j+1]=p.y+.5;this.particlePositions[j+2]=p.z;this.particleLife[i]=.6;this.particleVelocity[j]=-f.t.x*8;this.particleVelocity[j+1]=.7;this.particleVelocity[j+2]=-f.t.z*8;}}
   for(let i=0;i<80;i++){const j=i*3;this.particleLife[i]-=dt;if(this.particleLife[i]>0)for(let k=0;k<3;k++)this.particlePositions[j+k]+=this.particleVelocity[j+k]*dt;else this.particlePositions[j+1]=-100;}
   this.particles.geometry.attributes.position.needsUpdate=true;

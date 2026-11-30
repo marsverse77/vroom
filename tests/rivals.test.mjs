@@ -4,10 +4,10 @@ import { CARS, TRACKS } from '../web/src/content.js';
 import { createTrack } from '../web/src/track.js';
 import { Race } from '../web/src/sim.js';
 
-function runLap(track, style) {
+function runRace(track, style) {
   const race = new Race(track, CARS[0]);
   let nearby = 0, samples = 0, repasses = 0;
-  while (!race.finished && race.time < 180) {
+  while (!race.finished && race.time < race.totalDistance/20) {
     let boost = false;
     if (style === 'occasional') boost = race.time % 16 < 1.2;
     if (style === 'regular') boost = race.charge >= 16 && (race.time % 8 < 2.6 || race.progress > .95);
@@ -26,7 +26,7 @@ test('rivals contest the lap and reachable victories reward well-timed boosts', 
   const results = { cruise: [], occasional: [], regular: [] };
   for (const theme of TRACKS) {
     const track = createTrack(theme);
-    for (const style of Object.keys(results)) results[style].push(runLap(track, style));
+    for (const style of Object.keys(results)) results[style].push(runRace(track, style));
   }
   const wins = laps => laps.filter(lap => lap.rank === 1).length;
   const meanRank = laps => laps.reduce((sum, lap) => sum + lap.rank, 0) / laps.length;
@@ -59,7 +59,7 @@ test('passing rivals keep physical separation on narrow and wide tracks at 30 an
     const race = new Race(createTrack(theme, 295), CARS[index % CARS.length]);
     const dt = 1 / (index % 2 === 0 ? 30 : 60);
     const limit = theme.width / 2 - 1.25;
-    while (!race.finished && race.time < 180) {
+    while (!race.finished && race.time < race.totalDistance/20) {
       const steer = Math.sin(race.time * 2) + Math.sin(race.time * .35) * .65;
       race.step(dt, { steer, boost: race.time % 13 > 8 });
       for (let i = 0; i < race.buddies.length; i++) {
@@ -81,11 +81,11 @@ test('a photo finish counts the first nose across the line inside a physics step
   function finish(playerDistance) {
     const race = new Race(track, CARS[0]);
     race.time = 30;
-    race.s = track.length - playerDistance;
+    race.s = race.totalDistance - playerDistance;
     race.speed = 62;
-    race.buddies.fill(0);
+    race.buddies.fill(track.length/2);
     race.buddySpeeds.fill(38);
-    race.buddies[0] = track.length - .25;
+    race.buddies[0] = race.totalDistance - .25;
     race.step(1 / 30, { boost: true });
     assert.ok(race.finished);
     assert.ok(race.time > 30 && race.time < 30 + 1 / 30);

@@ -24,6 +24,36 @@ Each location has one directional key light and one tinted sky/ground fill. Lowe
 | Crystal Caverns | Quartz lanterns | Glowing accents, soft bloom |
 | Bubble Reef | Sun beneath the sea | Glowing accents, soft bloom |
 | Galaxy Grand Prix | Violet nebula | Glowing accents, soft bloom |
+| Lantern Canal | Lamplight on the lagoon | Glowing accents, soft bloom |
+| Savanna Stampede | Amber grassland noon | Daylight and painted atmosphere |
+| Aurora Fjord | Northern fishing lights | Glowing accents, soft bloom |
+| Bamboo Boulevard | Mist over the tea terraces | Daylight and painted atmosphere |
+| Clockwork Crossing | Midnight on the dial | Glowing accents, soft bloom |
+| Geyser Gulch | Steam in clear daylight | Daylight and painted atmosphere |
+| Vineyard Velodrome | Harvest light | Daylight and painted atmosphere |
+| Balloon Regatta | Apricot launch dawn | Daylight and painted atmosphere |
+| Mushroom Moonlight | Mooncap afterdark | Glowing accents, soft bloom |
+| Container Harbor | Silver harbor mist | Daylight and painted atmosphere |
+| Sphinx Speedway | Sun on sandstone | Daylight and painted atmosphere |
+| Firefly Bayou | Firefly moonrise | Glowing accents, soft bloom |
+| Alpine Railway | Clear air on the summit | Daylight and painted atmosphere |
+| Tulip Tideway | Breezy bulb fields | Daylight and painted atmosphere |
+| Stargazer Summit | Stargazer midnight | Glowing accents, soft bloom |
+| Oasis Caravan | Saffron camp sunset | Daylight and painted atmosphere |
+| Ferris Wheel Fair | Peach midway lights | Glowing accents, soft bloom |
+| Mangrove Maze | Tide at noon | Daylight and painted atmosphere |
+| Marble Quarry | Sun on white marble | Daylight and painted atmosphere |
+| Thunderhead Circuit | Lilac thunderheads | Glowing accents, soft bloom |
+| Cherry Blossom Loop | Blossom garden morning | Daylight and painted atmosphere |
+| Kelp Cathedral | Filtered tidal green | Glowing accents, soft bloom |
+| Salt Flat Sprint | White pan at midday | Daylight and painted atmosphere |
+| Honeycomb Hollow | Golden clover afternoon | Daylight and painted atmosphere |
+| Rocket Launch Cape | Launchpad blue hour | Glowing accents, soft bloom |
+| Pottery Village | Clay kiln noon | Daylight and painted atmosphere |
+| Redwood Ridge | Sun slanting through cedars | Daylight and painted atmosphere |
+| Wind Farm Rally | Sea breeze on the headland | Daylight and painted atmosphere |
+| Europa Iceworks | Jupiter over blue ice | Glowing accents, soft bloom |
+| Paper Parade | Painted paper daylight | Daylight and painted atmosphere |
 
 ## Living skies
 

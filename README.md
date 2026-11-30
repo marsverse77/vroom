@@ -1,6 +1,6 @@
 # Vroom Buddies
 
-A colorful, offline Android racing game for little racers. Pick from twenty original car buddies and race seven rivals across twenty circuits. Choose paint and stickers, break through roadside cargo, collect stars, and try a spin off a ramp.
+A colorful, offline Android racing game for little racers. Pick from twenty original car buddies and race seven rivals across fifty circuits. Each race covers three laps, or 12.1–19.7 km in total. Choose paint and stickers, break through roadside cargo, collect stars, and try a spin off a ramp.
 
 The game uses Three.js only as a WebGL rendering library. Racing, contacts, jumps, streaming, effects and UI are custom JavaScript. The Android app hosts the bundled game in Android System WebView; it has no network permission, account, ads, purchases or analytics.
 
@@ -9,6 +9,8 @@ The game uses Three.js only as a WebGL rendering library. Racing, contacts, jump
 Install the `VroomBuddies-Android` APK from the latest successful **Android game** GitHub Actions run. Android 8 or later and a current WebGL 2 capable Android System WebView are required. The APK is a development build signed with a debug key, not a Play Store release. A production signing key and store publishing are separate work.
 
 Tap GO and drag your buddy sideways in the garage to see it from any angle. The arrow keys also turn the focused car. Choose a buddy, then tap **Pick paint** and **Pick a world**. Each World Tour poster names a landmark you can drive through. Choose a map and tap **Start Race** in the bottom bar. The map list stays in place when you select a course. Your buddy accelerates automatically. Hold either grip of the steering wheel, or slide your thumb across the rim for finer control. Hold BOOST with a second finger to spend rechargeable energy. The side dial shows your speed in km/h. Drive over the glowing chevrons for an extra boost. Collect road stars to see them fly into your counter. Themed breakables scatter when you drive through them. Every jump awards three stars; a completed optional spin adds two. Gentle Camera mode removes cinematic freezes and speed flashes. Pause provides Resume, Restart, Worlds, Home and Settings. Android Back pauses an active race; pressing it from the pause screen returns home.
+
+Each lap offers three optional driving games. Weave through all three flag pairs, collect a string of three rings, or boost through the checkered speed gate. They move between laps, missed gates carry no penalty, and a completed challenge earns extra stars. Collected stars and breakable cargo return at each lap crossing. Single-lap tour stamps carry over, and three-lap times have their own records.
 
 Rivals read turns, aim for boost pads and look for a clear lane to pass. You can chase them through the Banyan Tunnel, cross the tropical waterfall, crest the Red Rock Rally rollers or launch through the Wormhole Jump. At the finish, your painted buddy takes the stadium podium with its actual place, time, stars and jumps.
 
@@ -39,7 +41,7 @@ The workflow installs these build tools and publishes both APK variants. Do not 
 
 ## Verify
 
-Unit tests cover all 400 car/track combinations, all 63 physical takeoffs and the separate uphill markers, closed/elevated circuits, guardrails, boosts, wrong-way recovery, jumps and gaps, spin rewards, opposing car impulses, breakable objects, and finite/bounded car meshes.
+Unit tests cover all 1,000 car/track combinations, physical takeoffs on every circuit and the separate uphill markers, closed/elevated circuits, guardrails, boosts, wrong-way recovery, jumps and gaps, spin rewards, opposing car impulses, breakable objects, and finite/bounded car meshes.
 
 Browser automation uses an explicit QA build, separate from production:
 

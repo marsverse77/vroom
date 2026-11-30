@@ -21,4 +21,5 @@ const routes={
  reef:{heights:[6,13,23,40,28,11,8,26,42,21,14,8],zones:[[0,'Coral garden','lane','coast',['coral','fish','kelp']],[.27,'Shipwreck tunnel','wood','tunnel',['ship','coral','kelp']],[.55,'Bubble canyon','neon','cliff',['coral','fish','kelp']],[.8,'Turtle reef bridge','lane','bridge',['fish','coral','kelp']]],jumps:[.23,.53,.81]},
  galaxy:{heights:[20,36,62,82,55,29,41,75,95,61,38,25],zones:[[0,'Starlight launch','neon','bridge',['planet','satellite','crystal']],[.29,'Saturn slingshot','neon','bridge',['planet','crystal','satellite']],[.51,'Wormhole Jump','pink','bridge',['crystal','planet','satellite']],[.8,'Comet home stretch','neon','bridge',['satellite','planet','crystal']]],jumps:[.23,.55,.8]},
 };
-export const routeFor=id=>routes[id];
+import { TOUR_BY_ID } from './tour-expansion.js';
+export const routeFor=id=>routes[id]??TOUR_BY_ID[id];

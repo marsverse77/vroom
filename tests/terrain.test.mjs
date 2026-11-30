@@ -4,7 +4,7 @@ import {TRACKS} from '../web/src/content.js';
 import {createTrack} from '../web/src/track.js';
 import {terrainMesh} from '../web/src/terrain.js';
 
-test('inside hills stay right side up and meet the lower ground on all 20 tracks',()=>{
+test('inside hills stay right side up and meet the lower ground on all tracks',()=>{
   for(const theme of TRACKS){
     const track=createTrack(theme),chunks=Math.ceil(track.length/125),w=theme.width/2;
     for(let i=0;i<chunks;i++)for(const [lo,hi] of [[-90,-w-1],[w+1,90]]){
