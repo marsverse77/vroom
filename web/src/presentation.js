@@ -1,7 +1,6 @@
 import * as T from 'three';
 import { Pass,FullScreenQuad } from 'three/addons/postprocessing/Pass.js';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
-import { SSAOPass } from 'three/addons/postprocessing/SSAOPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 import { FXAAShader } from 'three/addons/shaders/FXAAShader.js';
@@ -12,7 +11,7 @@ const shader=(uniforms,fragment)=>new T.ShaderMaterial({uniforms,vertexShader:ve
 // Only the geometry render needs MSAA and depth. Keeping the two compositor
 // buffers single-sampled avoids multisampling every full-screen effects pass.
 class AntialiasedScene extends Pass{
- constructor(scene,camera,samples){super();this.scene=scene;this.camera=camera;this.needsSwap=false;this.target=new T.WebGLRenderTarget(1,1,{type:T.HalfFloatType,samples});this.target.resolveDepthBuffer=false;this.copy=shader({source:{value:this.target.texture}},'varying vec2 vUv;uniform sampler2D source;void main(){gl_FragColor=texture2D(source,vUv);}');this.quad=new FullScreenQuad(this.copy);}
+ constructor(scene,camera,samples){super();this.scene=scene;this.camera=camera;this.needsSwap=false;this.target=new T.WebGLRenderTarget(1,1,{type:T.HalfFloatType,samples});this.target.depthTexture=new T.DepthTexture(1,1,T.UnsignedIntType);this.copy=shader({source:{value:this.target.texture}},'varying vec2 vUv;uniform sampler2D source;void main(){gl_FragColor=texture2D(source,vUv);}');this.quad=new FullScreenQuad(this.copy);}
  setSize(w,h){this.target.setSize(w,h);}
  render(renderer,write,read){renderer.setRenderTarget(this.target);renderer.clear();renderer.render(this.scene,this.camera);renderer.setRenderTarget(read);this.quad.render(renderer);}
  dispose(){this.target.dispose();this.copy.dispose();this.quad.dispose();}
@@ -32,39 +31,83 @@ class SoftBloom extends Pass{
  dispose(){this.a.dispose();this.b.dispose();this.extract.dispose();this.blur.dispose();this.mix.dispose();this.quad.dispose();}
 }
 
-function hideNonSolid(scene){const hidden=[];scene.traverse(o=>{if(o.visible&&(o.userData.atmosphere||o.isSprite||o.isPoints||o.isLine||o.material?.transparent||o.userData.sky)){hidden.push(o);o.visible=false;}});return hidden;}
+// Reuse the depth written by the MSAA color pass. Half-resolution contact
+// shading reconstructs view-space normals, so the entire pack, road and scenery
+// need no second geometry pass to get ambient occlusion.
+class DepthOcclusion extends Pass {
+ constructor(camera, target) {
+  super();
+  this.camera=camera;
+  this.occlusion=new T.WebGLRenderTarget(1,1,{format:T.RedFormat,depthBuffer:false});
+  this.quad=new FullScreenQuad(null);
+  this.sample=shader({depth:{value:target.depthTexture},inverseProjection:{value:camera.projectionMatrixInverse},
+   projectionY:{value:1},aspect:{value:1}}, `
+   varying vec2 vUv;
+   uniform sampler2D depth;
+   uniform mat4 inverseProjection;
+   uniform float projectionY,aspect;
+   vec3 pointAt(vec2 uv) {
+    float d=texture2D(depth,uv).r;
+    vec4 p=inverseProjection*vec4(uv*2.-1.,d*2.-1.,1.);
+    return p.xyz/p.w;
+   }
+   void main() {
+    vec3 p=pointAt(vUv),normal=cross(dFdx(p),dFdy(p));
+    normal/=max(length(normal),.000001);
+    float radius=1.25, weight=0.;
+    vec2 scale=.5*projectionY*radius/max(.5,-p.z)*vec2(1./aspect,1.);
+    for(int i=0;i<8;i++) {
+     float a=float(i)*2.399963, r=sqrt((float(i)+.5)/8.);
+     vec2 offset=vec2(cos(a),sin(a))*r*scale;
+     vec3 delta=pointAt(clamp(vUv+offset,.001,.999))-p;
+     float distance=length(delta);
+     float facing=max(0.,dot(normal,delta)/max(.001,distance)-.12);
+     weight+=facing*(1.-smoothstep(.1,radius,distance));
+    }
+    gl_FragColor=vec4(1.-min(.35,weight*.19),0.,0.,1.);
+   }`);
+  this.apply=shader({source:{value:null},occlusion:{value:this.occlusion.texture}},
+   'varying vec2 vUv;uniform sampler2D source,occlusion;void main(){vec4 c=texture2D(source,vUv);gl_FragColor=vec4(c.rgb*texture2D(occlusion,vUv).r,c.a);}');
+ }
+ setSize(w,h){this.occlusion.setSize(Math.max(1,Math.ceil(w/2)),Math.max(1,Math.ceil(h/2)));}
+ render(renderer,write,read){
+  this.sample.uniforms.projectionY.value=this.camera.projectionMatrix.elements[5];
+  this.sample.uniforms.aspect.value=this.camera.aspect;
+  renderer.setRenderTarget(this.occlusion);this.quad.material=this.sample;this.quad.render(renderer);
+  this.apply.uniforms.source.value=read.texture;
+  renderer.setRenderTarget(write);this.quad.material=this.apply;this.quad.render(renderer);
+ }
+ dispose(){this.occlusion.dispose();this.sample.dispose();this.apply.dispose();this.quad.dispose();}
+}
 
-// A shallow photographic focus is only enabled during pause / the jump snapshot.
-// The foreground stays sharp; depth rejection prevents scenery bleeding over the car.
-class PhotoFocus extends Pass{
- constructor(scene,camera,ao){super();this.scene=scene;this.camera=camera;this.ao=ao;this.focus=12;this.reuseDepth=false;this.depth=new T.WebGLRenderTarget(1,1);this.depthMaterial=new T.MeshDepthMaterial({depthPacking:T.RGBADepthPacking});this.quad=new FullScreenQuad(null);this.color=new T.Color();
- this.material=shader({source:{value:null},depth:{value:null},packed:{value:true},near:{value:camera.near},far:{value:camera.far},focus:{value:12},pixel:{value:new T.Vector2()}},`
- varying vec2 vUv;uniform sampler2D source;uniform sampler2D depth;uniform bool packed;uniform float near;uniform float far;uniform float focus;uniform vec2 pixel;
+// Snapshot and pause use the same resolved depth as contact shading, also when
+// the player has disabled AO. Blend only colors behind the focused car.
+class PhotoFocus extends Pass {
+ constructor(camera,target){super();this.camera=camera;this.focus=12;this.quad=new FullScreenQuad(null);
+  this.material=shader({source:{value:null},depth:{value:target.depthTexture},near:{value:1},far:{value:1},focus:{value:12},pixel:{value:new T.Vector2()}},`
+ varying vec2 vUv;uniform sampler2D source,depth;uniform float near,far,focus;uniform vec2 pixel;
  #include <packing>
- float distanceAt(vec2 uv){vec4 d=texture2D(depth,uv);return -perspectiveDepthToViewZ(packed?unpackRGBAToDepth(d):d.r,near,far);}
+ float distanceAt(vec2 uv){return -perspectiveDepthToViewZ(texture2D(depth,uv).r,near,far);}
  void main(){vec3 original=texture2D(source,vUv).rgb;float dist=distanceAt(vUv),coc=smoothstep(focus+3.,focus+34.,dist);vec3 sum=original;float weight=1.;
  for(int i=0;i<12;i++){float a=float(i)*2.399963,r=sqrt((float(i)+.5)/12.);vec2 uv=vUv+vec2(cos(a),sin(a))*r*pixel*coc*5.;float w=smoothstep(focus+1.,focus+4.,distanceAt(uv));sum+=texture2D(source,uv).rgb*w;weight+=w;}
  gl_FragColor=vec4(mix(original,sum/weight,coc),1.);}`);
  }
- setSize(w,h){this.depth.setSize(Math.max(1,Math.ceil(w/2)),Math.max(1,Math.ceil(h/2)));this.material.uniforms.pixel.value.set(1/w,1/h);}
+ setSize(w,h){this.material.uniforms.pixel.value.set(1/w,1/h);}
  render(renderer,write,read){const u=this.material.uniforms;u.source.value=read.texture;u.focus.value=this.focus;u.near.value=this.camera.near;u.far.value=this.camera.far;
-  if(this.reuseDepth){u.depth.value=this.ao.normalRenderTarget.depthTexture;u.packed.value=false;}
-  else {const hidden=hideNonSolid(this.scene),background=this.scene.background,override=this.scene.overrideMaterial,shadow=renderer.shadowMap.autoUpdate;renderer.getClearColor(this.color);const alpha=renderer.getClearAlpha();this.scene.background=null;this.scene.overrideMaterial=this.depthMaterial;renderer.shadowMap.autoUpdate=false;renderer.setRenderTarget(this.depth);renderer.setClearColor(0xffffff,1);renderer.clear();renderer.render(this.scene,this.camera);this.scene.overrideMaterial=override;this.scene.background=background;renderer.shadowMap.autoUpdate=shadow;renderer.setClearColor(this.color,alpha);hidden.forEach(o=>o.visible=true);u.depth.value=this.depth.texture;u.packed.value=true;}
   renderer.setRenderTarget(this.renderToScreen?null:write);this.quad.material=this.material;this.quad.render(renderer);
  }
- dispose(){this.depth.dispose();this.depthMaterial.dispose();this.material.dispose();this.quad.dispose();}
+ dispose(){this.material.dispose();this.quad.dispose();}
 }
 
 export function createPresentation(renderer,scene,camera){
  const gl=renderer.getContext(),supported=gl.getInternalformatParameter(gl.RENDERBUFFER,gl.RGBA16F,gl.SAMPLES),samples=[4,2].find(n=>supported.includes(n))||0;
  const target=new T.WebGLRenderTarget(1,1,{type:T.HalfFloatType,depthBuffer:false});
- const post=new EffectComposer(renderer,target);post.addPass(new AntialiasedScene(scene,camera,samples));
- const ao=new SSAOPass(scene,camera,1,1,8);ao.kernelRadius=1.2;ao.minDistance=.001;ao.maxDistance=.045;
- const setAOSize=ao.setSize.bind(ao);ao.setSize=(w,h)=>setAOSize(Math.max(1,Math.ceil(w/2)),Math.max(1,Math.ceil(h/2)));
- const renderAO=ao.render.bind(ao);ao.render=(...args)=>{const hidden=hideNonSolid(scene),shadow=renderer.shadowMap.autoUpdate;renderer.shadowMap.autoUpdate=false;try{ao.ssaoMaterial.uniforms.cameraProjectionMatrix.value.copy(camera.projectionMatrix);ao.ssaoMaterial.uniforms.cameraInverseProjectionMatrix.value.copy(camera.projectionMatrixInverse);renderAO(...args);}finally{renderer.shadowMap.autoUpdate=shadow;hidden.forEach(o=>o.visible=true);}};
- // Preserve contact shape while keeping the bright, matte art direction.
- ao.ssaoMaterial.fragmentShader=ao.ssaoMaterial.fragmentShader.replace('gl_FragColor = vec4( vec3( 1.0 - occlusion ), 1.0 );','gl_FragColor = vec4( vec3( 1.0 - occlusion * 0.55 ), 1.0 );');
- post.addPass(ao);const bloom=new SoftBloom();post.addPass(bloom);const focus=new PhotoFocus(scene,camera,ao);focus.enabled=false;post.addPass(focus);post.addPass(new OutputPass());
+ const post=new EffectComposer(renderer,target),scenePass=new AntialiasedScene(scene,camera,samples);
+ post.addPass(scenePass);
+ const ao=new DepthOcclusion(camera,scenePass.target);post.addPass(ao);
+ const bloom=new SoftBloom();post.addPass(bloom);
+ const focus=new PhotoFocus(camera,scenePass.target);focus.enabled=false;post.addPass(focus);
+ post.addPass(new OutputPass());
  if(!samples){const aa=new ShaderPass(FXAAShader);aa.setSize=(w,h)=>aa.uniforms.resolution.value.set(1/w,1/h);post.addPass(aa);}
- return {post,ao,bloom,focus,samples};
+ return {post,ao,bloom,focus,samples,sceneTarget:scenePass.target};
 }

@@ -1,0 +1,75 @@
+{
+  "platform": "macOS, desktop Chrome, ANGLE Metal on Apple M5, 844x390 CSS pixels, device scale factor 2. Auto quality, 4x MSAA, SSAO, bloom and 1024px shadows.",
+  "route": "Home to car to paint to Seaside Splash. Fresh Chrome process and context per run. Five seconds of hands-free driving after the normal countdown. Uncapped requestAnimationFrame intervals. End-of-sample renderer counters include all passes.",
+  "baselineCommit": "9818c2ee7ec21bda2e0a6415e8dc41c55c250855",
+  "baseline": [
+    {
+      "firstRaceFrameMs": 243,
+      "firstMovingFrameMs": 3452,
+      "maxLoadingIntervalMs": 17.1,
+      "maxCountdownIntervalMs": 178.1,
+      "drivingP95Ms": 17.8,
+      "drivingMaxMs": 22.4,
+      "drawCalls": 269,
+      "triangles": 310008,
+      "renderPixelRatio": 1.2
+    },
+    {
+      "firstRaceFrameMs": 253,
+      "firstMovingFrameMs": 3469,
+      "maxLoadingIntervalMs": 16.7,
+      "maxCountdownIntervalMs": 187.6,
+      "drivingP95Ms": 17.8,
+      "drivingMaxMs": 20.4,
+      "drawCalls": 261,
+      "triangles": 301336,
+      "renderPixelRatio": 1.2
+    },
+    {
+      "firstRaceFrameMs": 251,
+      "firstMovingFrameMs": 3484,
+      "maxLoadingIntervalMs": 16.8,
+      "maxCountdownIntervalMs": 186.8,
+      "drivingP95Ms": 17.6,
+      "drivingMaxMs": 20.4,
+      "drawCalls": 264,
+      "triangles": 304728,
+      "renderPixelRatio": 1.2
+    }
+  ],
+  "updated": [
+    {
+      "firstRaceFrameMs": 350,
+      "firstMovingFrameMs": 3668,
+      "maxLoadingIntervalMs": 45,
+      "maxCountdownIntervalMs": 18.5,
+      "drivingP95Ms": 17.2,
+      "drivingMaxMs": 20.5,
+      "drawCalls": 152,
+      "triangles": 177157,
+      "renderPixelRatio": 1.25
+    },
+    {
+      "firstRaceFrameMs": 232,
+      "firstMovingFrameMs": 3550,
+      "maxLoadingIntervalMs": 28.5,
+      "maxCountdownIntervalMs": 18.7,
+      "drivingP95Ms": 18.2,
+      "drivingMaxMs": 21.9,
+      "drawCalls": 154,
+      "triangles": 179517,
+      "renderPixelRatio": 1.25
+    },
+    {
+      "firstRaceFrameMs": 234,
+      "firstMovingFrameMs": 3567,
+      "maxLoadingIntervalMs": 28.1,
+      "maxCountdownIntervalMs": 18.9,
+      "drivingP95Ms": 18.2,
+      "drivingMaxMs": 22.1,
+      "drawCalls": 155,
+      "triangles": 180077,
+      "renderPixelRatio": 1.25
+    }
+  ]
+}

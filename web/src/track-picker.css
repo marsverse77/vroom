@@ -1,76 +1,51 @@
-/* The map browser and optional details scroll above a dedicated action row. */
-.track-screen {
-  display: grid;
-  grid-template-rows: auto minmax(0, 1fr) auto;
-  grid-template-columns: minmax(0, 1fr);
-}
-.track-screen > .track-layout {
-  height: auto;
-  min-height: 0;
-  grid-template-rows: minmax(0, 1fr);
-  padding-left: max(2.5%, env(safe-area-inset-left));
-  padding-right: max(2.5%, env(safe-area-inset-right));
-}
-.track-screen .track-browser, .track-screen .track-detail {
-  min-width: 0;
-  min-height: 0;
-  overflow-y: auto;
-  overscroll-behavior-y: contain;
-  touch-action: pan-y;
-  pointer-events: auto;
-}
-.track-card.selected::after {
-  content: '✓';
-  position: absolute;
-  left: 8px;
-  top: 8px;
-  background: #076967;
-  color: white;
-  border: 2px solid #d7ffb2;
-  width: 24px;
-  height: 24px;
-  border-radius: 50%;
-  text-align: center;
-  line-height: 20px;
-  font-weight: bold;
-}
-.track-card.selected .track-number {visibility: hidden;}
-.track-start-bar {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 16px;
-  padding: 8px max(3%, env(safe-area-inset-right)) max(12px, calc(env(safe-area-inset-bottom) + 6px)) max(3%, env(safe-area-inset-left));
-  border-top: 2px solid #c3dbd4;
-  background: #fffdf2;
-  box-shadow: 0 -3px 12px #244d5512;
-}
-.start-selection {display:flex; align-items:center; gap:12px; min-width:0;}
-.start-selection > div {min-width:0;}
-.start-track-art {width:66px; aspect-ratio:1.48; border:2px solid white; border-radius:9px; flex:none; box-shadow:0 2px 4px #20535e33;}
-.start-selection strong {display:block; overflow-wrap:anywhere; font:clamp(16px,2.2vw,27px)/1.05 ExoSpeed,sans-serif; color:#184d5c;}
-.start-selection small {display:block; margin-top:4px; color:#3b636d; font-size:12px;}
-.track-start-bar .start-race {min-height:48px; min-width:clamp(130px,22vw,280px); padding:9px 18px; gap:14px; font-size:clamp(15px,2.4vw,23px); flex:none;}
-@media (max-width:679px), (max-height:470px) {
-  .track-screen > .track-layout {display:block; padding-top:8px; padding-bottom:5px;}
-  .track-screen .track-detail {display:none;}
-  .track-screen .track-browser {height:100%; padding-right:0;}
-  .track-screen .section-heading {display:block; margin-bottom:10px;}
-  .track-screen .section-heading > div:first-child {display:none;}
-  .track-screen .filter-tabs {margin-top:0;}
-  .track-start-bar {gap:8px;}
-}
+.track-screen {height:100%; display:grid; grid-template: auto minmax(0,1fr) auto / minmax(0,1fr); background:radial-gradient(ellipse at 20% 18%,#24628b,#102c50 65%,#091c38); color:white}
+.track-screen .track-layout {display:grid; grid-template: minmax(0,1fr) / minmax(0,1.05fr) minmax(0,1fr); min-height:0; height:auto; gap:clamp(8px,2vw,28px); padding:clamp(8px,2vh,24px) max(2.5vw,env(safe-area-inset-right)) 9px max(2.5vw,env(safe-area-inset-left))}
+.track-screen .track-detail {position:relative; display:block; overflow:hidden; padding:0; min-width:0; min-height:0; max-height:none; border:3px solid #68d1db; border-radius:15px 26px 15px 20px; background:#133351; box-shadow:0 4px #091c34}
+.track-detail .detail-art {position:absolute; inset:0; width:100%; height:100%; border-radius:0; opacity:.97; background-size:500% 400%}
+.track-detail::after {content:''; position:absolute; inset:0; pointer-events:none; background:linear-gradient(0deg,#092145fa 0%,#10264dcc 22%,#0b284c50 47%,transparent 65%); border-radius:inherit}
+.poster-info {position:absolute; z-index:1; bottom:clamp(8px,3vh,38px); left:5%; right:5%; text-shadow:0 2px 1px #142846}
+.poster-info>small,.poster-tag,.poster-best {display:inline-flex; align-items:center; gap:.35em; font:clamp(10px,1.3vw,16px)/1.1 ExoSpeed,sans-serif; color:#fff; padding:4px 9px; border-radius:5px}
+.poster-info>small {background:#07324ee8; border-left:4px solid var(--poster-accent); text-transform:uppercase}
+.poster-info h2 {margin:4px 0; color:white; font:clamp(24px,4vw,69px)/.99 ExoSpeed,sans-serif; text-shadow:0 3px #112a51}
+.poster-info p {color:#e0f8ff; margin:6px 0 9px; font:clamp(12px,1.3vw,18px)/1.3 Exo,sans-serif; max-width:34em}
+.poster-tag,.poster-best {background:#082943c9; color:#ffed96; border:1px solid #80bdd1}
+.poster-map {position:absolute; right:3%; top:2%; z-index:1; width:clamp(49px,16%,105px); filter:drop-shadow(0 2px 1px #062340); opacity:.95}
+.world-library {display:grid; grid-template-rows:auto minmax(0,1fr); min-width:0; min-height:0; gap:6px}
+.world-library .filter-tabs {display:flex; align-items:stretch; gap:5px; margin:0; padding:0; background:transparent; border:0; box-shadow:none}
+.world-library .filter {border:1px solid #4281a0; min-height:44px; line-height:1; padding:3px clamp(6px,1.2vw,13px); font:clamp(10px,1.2vw,16px) ExoSpeed,sans-serif; color:#c7f2ff; background:#163d5f; border-radius:9px}
+.world-library .filter.active {background:#ffc84f; border-color:#fff0a0; color:#193951; box-shadow:inset 0 -3px #d78d27}
+.track-screen .track-browser {min-width:0; min-height:0; height:auto; overflow-y:auto; padding:2px 4px 6px 1px; overscroll-behavior:contain; touch-action:pan-y; pointer-events:auto; scrollbar-width:thin; scrollbar-color:#429ab9 #0e2b47}
+.track-screen .track-grid {display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:clamp(6px,1vw,12px)}
+.track-grid .track-card {position:relative; display:block; width:100%; padding:0; aspect-ratio:1.42; min-height:62px; border:2px solid #49839e; border-radius:10px; overflow:hidden; color:white; background:#183952; box-shadow:0 3px #091c38}
+.track-grid .track-card.selected {border-color:#ffe66b; box-shadow:0 3px #ae851d}
+.track-grid .track-card .track-art {position:absolute; inset:0; width:100%; height:100%; border-radius:0; aspect-ratio:auto; padding:0}
+.track-grid .track-card .circuit-caption {position:absolute; inset:auto 0 0; padding:14px 5px 4px; background:linear-gradient(transparent,#0b2140 65%); color:white}
+.track-grid .circuit-caption b {font:clamp(11px,1.28vw,19px)/1.05 ExoSpeed,sans-serif; text-shadow:0 2px #122b49}
+.track-grid .track-card .track-number,.track-grid .track-card.selected::after {position:absolute; top:3px; left:4px; line-height:1; border-radius:4px; padding:3px 4px; font:bold 10px/1 Exo,sans-serif}
+.track-grid .track-card .track-number {background:#112e50c9; color:white; border:0}
+.track-grid .track-card.selected .track-number {visibility:hidden}
+.track-grid .track-card.selected::after {content:'✓'; background:#ffe66b; color:#14374e; height:auto; width:auto; border:0}
+.track-start-bar {display:flex; align-items:center; justify-content:space-between; gap:8px; padding:7px max(3vw,env(safe-area-inset-right)) max(12px,env(safe-area-inset-bottom)) max(3vw,env(safe-area-inset-left))}
+.start-selection {display:flex; align-items:center; gap:10px; min-width:0}
+.start-track-art {width:clamp(36px,5vw,62px); aspect-ratio:1.4; border:2px solid #67bdd5; border-radius:8px; flex:none}
+.start-selection strong {display:block; color:white; font:clamp(15px,2.1vw,30px)/1.05 ExoSpeed,sans-serif; overflow-wrap:anywhere}
+.start-selection small {color:#afe8f7; font:clamp(10px,1.18vw,15px)/1.3 Exo,sans-serif}
+.track-start-bar .start-race {min-width:clamp(125px,21vw,285px)}
+@media (max-width:1000px) {.track-screen .track-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media (orientation:landscape) and (max-height:470px) {
-  .track-screen .track-grid {grid-template-columns:repeat(4,minmax(0,1fr));gap:9px;}
-  .track-screen .track-card .track-art {aspect-ratio:1.95;}
-  .track-screen .topbar {height:50px;}
+ .track-screen .track-layout {grid-template-columns:minmax(0,.95fr) minmax(0,1.05fr); padding-block:7px; gap:9px}
+ .track-grid .track-card {aspect-ratio:1.96}
+ .poster-info {bottom:8px}
+ .poster-info p {display:none}
+ .poster-info h2 {font-size:clamp(22px,3.6vw,37px)}
+ .world-library .filter {min-height:44px}
 }
-@media (max-width:440px) {
-  .track-screen .topbar {gap:8px; padding-inline:10px;}
-  .track-screen .topbar .page-label {min-width:0;}
-  .track-start-bar {padding-inline:max(8px,env(safe-area-inset-left)) max(8px,env(safe-area-inset-right));}
-  .start-selection {gap:6px;}
-  .start-track-art {width:39px;}
-  .start-selection small {font-size:10px;}
-  .track-start-bar .start-race {min-width:112px; padding-inline:10px; gap:5px;}
+@media (orientation:portrait) {
+ .track-screen .track-layout {grid-template:minmax(90px, .68fr) minmax(0,1fr) / minmax(0,1fr); gap:8px; padding:8px max(10px,env(safe-area-inset-right)) 7px max(10px,env(safe-area-inset-left))}
+ .track-screen .track-grid {grid-template-columns:repeat(3,minmax(0,1fr))}
+ .track-grid .track-card {aspect-ratio:1.5}
+ .poster-info {bottom:8px}
+ .poster-info p {display:none}
+ .poster-map {width:15%}
 }
+@media(max-width:480px){.track-screen .track-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.start-track-art{display:none}.poster-info h2{font-size:30px}.world-library{gap:4px}.world-library .filter{font-size:11px}.track-start-bar{padding-inline:max(10px,env(safe-area-inset-left)) max(10px,env(safe-area-inset-right))}}

@@ -1,0 +1,96 @@
+/* Garage, world tour and podium share the same physical button shapes. */
+.tour-icon {display:inline-block; flex:none; width:1.15em; height:1.15em; vertical-align:middle}
+.tour-head {display:flex; align-items:center; gap:clamp(8px,1.5vw,20px); z-index:2; min-width:0; padding:max(6px,env(safe-area-inset-top)) max(3vw,env(safe-area-inset-right)) 9px max(3vw,env(safe-area-inset-left)); color:#fff; background:linear-gradient(102deg,#124b75,#152b50 63%,#134769); border-bottom:3px solid #43c7e9; box-shadow:0 4px 0 #091b3c70}
+.tour-head h1 {margin:0; color:#fff; font:clamp(19px,2.7vw,38px)/1 ExoSpeed,sans-serif; text-transform:uppercase; text-shadow:1px 3px #081b39}
+.tour-head h1::after {content:''; display:inline-block; width:clamp(15px,4vw,54px); height:.55em; margin-left:.45em; transform:skewX(-17deg); background:repeating-linear-gradient(90deg,#51ddff 0 5px,transparent 5px 9px); opacity:.78}
+.tour-steps {margin-left:auto; display:flex; align-items:center; gap:7px}
+.tour-steps span {width:35px; height:27px; display:grid; place-items:center; border-radius:6px; transform:skewX(-8deg); color:#b0c9dd; background:#0c203c; border:1px solid #456881}
+.tour-steps span.current {color:#123753; background:#ffce48; border-color:#fff1a4}
+.tour-steps .tour-icon {width:18px;height:18px}
+.tour-key,.bay-arrow,.tour-repeat,.tour-go {border:2px solid #a6f9ff; background:linear-gradient(#5beaff,#168ad7 65%,#107cc6); box-shadow:inset 0 2px #e9ffff88,0 4px #06264b,0 6px 8px #03162e44; color:#fff; font:700 19px/1 ExoSpeed,sans-serif; text-shadow:0 2px #0d5987; border-radius:12px; display:inline-flex; align-items:center; justify-content:center; gap:.45em}
+.tour-key,.bay-arrow {width:48px; height:46px; flex:none; padding:8px}
+.tour-settings {font-size:27px}
+.tour-go {color:#183b39; text-shadow:0 1px #f2ff8f; background:linear-gradient(#ecff83 0%,#c0f33e 52%,#94de28 53%,#a2e72c); border-color:#f0ff9c; box-shadow:inset 0 2px #fff8,0 5px #41791b,0 7px #09244a; font-size:clamp(16px,2.6vw,28px); text-transform:uppercase; min-height:50px; padding:8px clamp(11px,2.2vw,32px); white-space:nowrap; border-radius:12px 18px 12px 16px}
+.tour-key:active,.bay-arrow:active,.tour-repeat:active,.tour-go:active {transform:translateY(2px)}
+.paddock {height:100%; display:grid; grid-template-rows:auto minmax(0,1fr) auto; background:linear-gradient(90deg,#0c294a36,transparent 30%,transparent 90%,#0b254b38)}
+.paddock-floor {position:relative; min-height:0}
+.driver-plate {position:absolute; top:clamp(9px,2.5vh,28px); left:max(3vw,env(safe-area-inset-left)); border-left:5px solid #ffd654; padding:5px 22px 8px 12px; transform:skewX(-6deg); color:white; background:linear-gradient(104deg,#0c244cf5 70%,#0c244cc4); border-radius:3px 13px 15px 3px; box-shadow:0 4px 0 #0d7294}
+.driver-plate span {color:#a3f1ff; font-size:clamp(10px,1.3vw,16px); text-transform:uppercase}
+.driver-plate h2 {margin:1px 0 0; font:clamp(29px,4.5vw,68px)/.96 ExoSpeed,sans-serif; color:#fff; text-transform:uppercase; text-shadow:0 3px #173b75}
+.bay-arrow {position:absolute; top:54%; transform:translateY(-50%); width:clamp(44px,5vw,64px); height:clamp(44px,5vw,62px); border-radius:50%; background:linear-gradient(#176895ed,#103b64ed); font-size:25px}
+.bay-arrow:active {transform:translateY(calc(-50% + 2px))}
+.bay-arrow.prev {left:max(3vw,env(safe-area-inset-left))} .bay-arrow.next {right:max(3vw,env(safe-area-inset-right))}
+.paddock-dock,.track-start-bar,.finish-dock {background:repeating-linear-gradient(125deg,transparent 0 18px,#5bc4df09 18px 30px),linear-gradient(110deg,#174871,#112c50 70%); color:white; border-top:3px solid #64def3; box-shadow:0 -4px 0 #091d3a77}
+.paddock-dock {display:grid; grid-template-columns:minmax(0,1fr) auto; align-items:center; gap:clamp(10px,2.4vw,30px); padding:7px max(3vw,env(safe-area-inset-right)) max(11px,env(safe-area-inset-bottom)) max(3vw,env(safe-area-inset-left))}
+.paddock-tools {min-width:0}
+.paddock .garage-footer {padding:0; margin:0; display:flex}
+.paddock .carousel {padding:3px 3px 5px; gap:8px; scroll-padding:3px; scrollbar-width:none; touch-action:pan-x}
+.paddock .carousel::-webkit-scrollbar {display:none}
+.paddock .car-card {flex:0 0 clamp(82px,10vw,150px); border:2px solid #4284a1; border-radius:10px; background:#124564; box-shadow:0 3px #061b3b; color:#fff}
+.paddock .car-card img {width:100%; aspect-ratio:1.9; object-fit:cover; object-position:50% 55%}
+.paddock .car-card>span {padding:2px 3px 4px; font:clamp(11px,1.3vw,16px)/1 ExoSpeed,sans-serif; background:#12344d}
+.paddock .car-card.selected {border-color:#ffec76; box-shadow:0 3px #ce8c23}
+.paddock .car-card.selected>span {background:#ffdc55;color:#233955}
+.paddock .car-card.selected::after {content:'✓'; position:absolute; right:3px; top:2px; color:#153e4e; background:#ffdf57; border-radius:50%; width:17px; line-height:17px; font:700 13px/17px Exo,sans-serif}
+.paddock .paint-bar,.paddock .sticker-picker {display:flex; align-items:center; flex-wrap:nowrap; justify-content:flex-start; min-height:0; gap:8px; padding:3px 5px; margin:0; overflow-x:auto; scrollbar-width:none; pointer-events:auto; touch-action:pan-x}
+.paddock .paint,.paddock .sticker-picker button {width:44px;height:44px; flex:0 0 44px; border:2px solid #6ea3ba; position:relative; margin:0; outline:none}
+.paddock .paint {background:var(--paint); border-radius:50%; box-shadow:inset 0 -5px #0002,inset 0 3px #fff6; color:white; text-shadow:0 1px 3px #0a2248; font-size:21px}
+.paddock .sticker-picker button {display:grid; place-items:center; background:#1a5775; border-radius:11px; padding:0}
+.paddock .sticker-picker .decal-icon {width:34px;height:34px}
+.paddock .paint.selected,.paddock .sticker-picker button.selected {border:3px solid #ffec75; box-shadow:0 0 0 2px #182b49}
+@media(orientation:portrait) {
+ .paddock-dock {grid-template-columns:minmax(0,1fr); gap:6px; padding-inline:max(10px,env(safe-area-inset-left)) max(10px,env(safe-area-inset-right))}
+ .paddock .garage-footer {justify-content:center}
+ .paddock .garage-footer .tour-go {min-width:55%}
+ .paddock .car-card {flex-basis:clamp(82px,23vw,135px)}
+ .paddock .paint-bar,.paddock .sticker-picker {gap:5px}
+ .tour-head h1::after {display:none}
+ .tour-steps {gap:3px}
+ .tour-steps span {width:24px;height:24px}
+ .tour-steps .tour-icon {width:14px;height:14px}
+ .driver-plate {top:14px}
+}
+@media(max-height:440px) {
+ .tour-head {padding-top:max(4px,env(safe-area-inset-top)); padding-bottom:6px}
+ .tour-key {width:44px;height:44px}
+ .paddock .car-card {flex-basis:78px}
+ .driver-plate {top:6px; padding:3px 16px 5px 9px}
+ .driver-plate h2 {font-size:29px}
+ .paddock .paint-bar,.paddock .sticker-picker {padding-block:2px}
+ .paddock .garage-footer .tour-go {font-size:16px}
+}
+@media(max-width:360px) { .tour-steps {display:none} .tour-settings {margin-left:auto} }
+.finish-stage {height:100%; position:relative; overflow:hidden; color:white}
+.finish-title {position:absolute; top:max(3%,env(safe-area-inset-top)); left:50%; transform:translateX(-50%); text-align:center; white-space:nowrap}
+.finish-title span {display:inline-block; background:#103868eF; border:2px solid #72dbeb; padding:.24em 1.1em; border-radius:30px; font:clamp(13px,1.6vw,23px)/1.05 ExoSpeed,sans-serif; color:#c6ffff}
+.finish-title h1 {margin:0; color:#ffe66b; font:clamp(48px,min(12vw,13vh),108px)/1 ExoSpeed,sans-serif; -webkit-text-stroke:1px #704414; paint-order:stroke fill; text-shadow:2px 4px #a35b1c,3px 7px #142954}
+.finish-place {position:absolute; top:41%; left:max(5vw,env(safe-area-inset-left)); transform:rotate(-6deg); width:clamp(76px,14vw,175px); text-align:center; filter:drop-shadow(0 4px 0 #0c2649)}
+.finish-place strong {display:block; margin:0 auto; width:76%; aspect-ratio:1; border:4px solid #ffed99; border-radius:50%; background:linear-gradient(145deg,#ffeb7c,#f8b630 56%,#ed9518); box-shadow:inset 0 0 0 3px #dc8f18; font:clamp(23px,5.2vw,65px)/1 ExoSpeed,sans-serif; color:#292d46; display:grid; place-items:center}
+.finish-place small {display:block; position:relative; margin-top:-.39em; background:linear-gradient(#246d9d,#164b76); clip-path:polygon(0 0,100% 0,94% 50%,100% 100%,0 100%,6% 50%); font:clamp(12px,2vw,21px)/1.45 ExoSpeed,sans-serif; color:white; text-transform:uppercase}
+.finish-dock {position:absolute; bottom:0; left:0; right:0; display:flex; justify-content:space-between; align-items:center; gap:12px; padding:10px max(3vw,env(safe-area-inset-right)) max(13px,env(safe-area-inset-bottom)) max(3vw,env(safe-area-inset-left))}
+.finish-stats,.finish-actions {display:flex; align-items:center; gap:clamp(6px,1.5vw,20px); justify-content:center}
+.finish-stats>span {display:grid; grid-template-columns:auto auto; column-gap:3px; align-items:center; color:white; font:clamp(15px,2vw,25px)/1 ExoSpeed,sans-serif}
+.finish-stats .tour-icon {color:#ffdc58; width:1.05em; height:1.05em}
+.finish-stats small {grid-column:1/-1; text-align:center; font:clamp(9px,1vw,13px)/1.2 Exo,sans-serif; color:#a1d7e9; margin-top:4px}
+.finish-record {background:#fff37a; color:#23374d; padding:4px 8px; border-radius:8px; font:12px ExoSpeed}
+.finish-actions .tour-repeat {min-height:46px; padding:8px 13px; font-size:clamp(13px,1.7vw,22px); white-space:nowrap}
+.finish-actions .tour-go {font-size:clamp(15px,2.3vw,28px)}
+@media(max-width:720px) {.finish-dock {gap:6px} .finish-record{display:none} .finish-actions .tour-go,.finish-actions .tour-repeat {padding-inline:8px} .finish-actions{gap:6px}}
+@media(orientation:portrait) {.finish-title {top:8%} .finish-place {top:30%;left:6%} .finish-dock {flex-direction:column; gap:14px; padding-inline:6px} .finish-stats {gap:26px} .finish-actions .tour-key {width:44px} .finish-title h1{font-size:clamp(50px,13vw,96px)}}
+@media(prefers-reduced-motion:no-preference) {.finish-stage:not(.still) .finish-title h1 {animation:podium-arrival .46s cubic-bezier(.2,.9,.3,1.15) both} @keyframes podium-arrival {from{opacity:0;transform:translateY(-14px) scale(.84)}to{opacity:1;transform:none}}}
+.loading.tour-loading {height:100%; display:flex; flex-direction:column; gap:16px; justify-content:center; align-items:center; padding:max(12px,env(safe-area-inset-top)) 16px max(13px,env(safe-area-inset-bottom)); background:radial-gradient(ellipse at 40% 25%,#245c89,#0b2348 68%); color:white}
+.grid-ticket {position:relative; width:min(76vw,620px); height:min(52vh,360px); min-height:116px; border:3px solid #65dcfa; border-radius:15px 30px 15px 25px; box-shadow:0 6px #051934; overflow:hidden}
+.grid-ticket-art {position:absolute; inset:0}
+.grid-ticket-caption {position:absolute; inset:0; display:flex; flex-direction:column; align-items:flex-start; justify-content:flex-end; padding:clamp(10px,2.6vh,24px); background:linear-gradient(0deg,#081e42 3%,#0c2e53c9 36%,transparent 85%); text-align:left}
+.grid-ticket-caption small {color:#ffdf70; text-transform:uppercase; font:clamp(11px,1.3vw,17px) ExoSpeed}
+.tour-loading .grid-ticket-caption h2 {color:white; margin:0 0 3px; font:clamp(25px,4vw,53px)/1 ExoSpeed; text-shadow:0 3px #13294e}
+.grid-ticket-caption>span {font:clamp(12px,1.5vw,18px) Exo; color:#ccf8ff}
+.grid-lights {position:absolute; right:12px; top:10px; border:2px solid #70bace; border-radius:16px; padding:5px 7px; background:#0b2843; display:flex; gap:5px}
+.grid-lights i {width:12px;height:12px;border-radius:50%;background:#ffcc51;box-shadow:inset 0 2px #fff6}
+.tour-loading .tour-repeat {min-height:44px; padding:8px 18px; font-size:16px}
+@media(orientation:portrait) and (min-width:380px) and (max-width:460px) {
+ .paddock .paint-bar,.paddock .sticker-picker {justify-content:space-between;gap:1px;padding-inline:0}
+}
+@media(orientation:portrait) and (max-width:379px) {
+ .paddock .paint-bar,.paddock .sticker-picker {display:grid;grid-template-columns:repeat(4,44px);justify-content:center;gap:4px clamp(7px,5vw,18px);padding-block:3px}
+}

@@ -8,12 +8,29 @@
 - Shared materials and a bounded active-world texture cache. Painted road/terrain/architecture/booster maps are 256 × 256 WebP; the two bespoke cliff maps are 512 × 512. Full-size source atlases are documentation only and are not in the APK.
 - Baked shading in painted textures plus approximate object-space occlusion in mesh vertex colors. This is not a ray-traced AO bake. Restrained SSAO uses eight samples at half width and height, is on for new installations, and can be disabled in settings or by Auto.
 - Matte materials, twenty location-specific key/fill palettes and a moving directional light with a 1024 × 1024 soft shadow map. Nearby instanced props receive/cast shadows; distant props keep painted/vertex shading. Generated horizon layers and twelve instanced drifting cloud cards replace distant primitive hills/clouds. Battery Saver disables realtime shadows and post-processing.
-- Quality presets cap pixel ratio at 0.85 / 1.15 / 1.5. Auto samples 180 frames and reduces resolution if average frame time exceeds 23 ms, down to 0.7. Shadows are disabled at the lowest levels; SSAO is disabled after sustained 27 ms frames, and post-processing can be disabled above 30 ms.
-- Quarter-resolution restrained HDR bloom. Half-resolution depth for pause/jump-photo focus; reuse SSAO depth when active. Paused frames render once until settings or size change. No depth blur during ordinary driving.
+- Battery Saver caps render pixel ratio at 0.85 and High at 1.5. Auto starts at 1.15 and evaluates uncapped frame intervals in 0.8-second windows. It lowers resolution above 24 ms, steps down faster above 36 ms, and has a floor of 0.7. At the bottom of its resolution range it can also drop shadows, SSAO and bloom. Four seconds of sustained headroom are required before each upward adjustment. The saved shading preference survives temporary reductions.
+- Quarter-resolution HDR bloom. The color pass resolves one sampleable depth texture when needed. Half-resolution SSAO reconstructs surfaces from that texture, and pause/jump-photo depth of field samples it directly. Both effects reuse the existing road and car draw. Paused frames render once until settings or size change.
 - Draw calls and triangles now include every graphics pass in the frame, not just the last pass. The counters are reset once per frame.
 - Fixed 60 Hz simulation with a maximum of six catch-up steps. Simplified route-space contacts, no terrain triangle collision solver. Inputs, jump constraints and collision recovery are tested independently of rendering.
 - Bounded effects: 80 particles, two trail strips, four collision-pop groups, ten debris pieces, three reusable pickup animations and one landing ring. Decorative debris never becomes an obstacle.
 - Native display cutout/system insets plus CSS safe areas and `100dvh`. Navigation remains available in loading, pause, error, settings, selection and victory states.
+
+## Race-start comparison
+
+Three cold browser launches per build followed the touch menus to Seaside Splash and drove for five seconds after the countdown. Chrome used Metal on an Apple M5, an 844 × 390 viewport and device scale factor 2. The table gives the median across the three launches. Both builds kept eight road chunks, eight cars, 4× MSAA, SSAO, bloom and the 1024 px shadow map. [Per-run results](verification/race-start.json).
+
+| Measure | Previous build | Updated build |
+| --- | ---: | ---: |
+| Tap to first countdown frame, ms | 251 | 234 |
+| Longest countdown interval, ms | 186.8 | 18.7 |
+| Tap to first moving frame, ms | 3,469 | 3,567 |
+| Driving interval, 95th percentile, ms | 17.8 | 18.2 |
+| Draw calls at end of sample | 264 | 154 |
+| Submitted triangles at end of sample | 304,728 | 179,517 |
+
+Instrumenting the previous build separately found 39–42 ms of eager shared scenery construction and 92–123 ms in its first render call. That first frame combined shader linking, texture uploads and rendering the whole pack again for SSAO. The updated loader builds route geometry in slices, overlaps texture uploads with shader compilation, and draws the real starting grid behind the loading screen before starting the countdown. A nonblocking GPU fence lets the first frame finish. Tap-to-motion includes the full countdown.
+
+The driving metric measures browser frame intervals. The draw counters sample one view five seconds into the race. Seeded obstacle placement and rival movements can vary between launches. Physical Android GPU timing and sustained thermal performance remain unmeasured. Run `VROOM_URL=http://127.0.0.1:4173 node tests/profile-startup.mjs` against a production preview to reproduce the measurement.
 
 ## Eight-car field checks in 1.1
 
@@ -51,4 +68,4 @@ No physical Android phone or tablet performance has been measured. Android emula
 
 ## Rendering references
 
-The implementation follows the Three.js [render-target sample controls](https://threejs.org/docs/pages/RenderTarget.html) and [SSAO pass](https://threejs.org/docs/pages/SSAOPass.html). Android recommends [profiling and MSAA for custom renderers](https://developer.android.com/games/develop/custom/overview). SSAO is a quality option rather than a universal mobile-game requirement.
+The renderer uses Three.js render targets and asynchronous shader compilation. [WebGLRenderer](https://threejs.org/docs/pages/WebGLRenderer.html) · [RenderTarget](https://threejs.org/docs/pages/RenderTarget.html). Android recommends [profiling and MSAA for custom renderers](https://developer.android.com/games/develop/custom/overview). SSAO is a quality option rather than a universal mobile-game requirement.
