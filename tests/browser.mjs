@@ -3,7 +3,9 @@ import { mkdir,writeFile } from 'node:fs/promises';
 import assert from 'node:assert/strict';
 import { CARS, TRACKS } from '../web/src/content.js';
 const out=new URL('../test-results/',import.meta.url);await mkdir(out,{recursive:true});
-const browser=await chromium.launch({headless:true,args:["--use-gl=angle","--use-angle=metal","--enable-webgl","--ignore-gpu-blocklist"],...(process.platform==='darwin'?{executablePath:'/Applications/Google Chrome.app/Contents/MacOS/Google Chrome'}:{})});
+const browser=await chromium.launch({headless:true,...(process.platform==='darwin'?{
+ channel:'chrome',args:['--use-gl=angle','--use-angle=metal','--enable-webgl','--ignore-gpu-blocklist']
+}:{})});
 const errors=[],report={machine:process.platform,physicalAndroid:false,viewports:[],profiles:[],tracks:[]};
 const context=await browser.newContext({viewport:{width:1280,height:800},deviceScaleFactor:1});
 const page=await context.newPage();page.on('response',r=>{if(r.status()>=400)console.error('HTTP',r.status(),r.url());});page.on('pageerror',e=>{errors.push(e.message);console.error(e.message);});page.on('console',m=>{if(m.type()==='error'){errors.push(m.text());console.error(m.text());}});

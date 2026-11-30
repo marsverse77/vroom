@@ -35,8 +35,9 @@ const out = new URL('../test-results/start-flow/',import.meta.url);
 await mkdir(out,{recursive:true});
 const browser=await chromium.launch({
   headless:true,
-  args:['--use-gl=angle','--use-angle=metal','--enable-webgl','--ignore-gpu-blocklist'],
-  ...(process.platform==='darwin'?{executablePath:'/Applications/Google Chrome.app/Contents/MacOS/Google Chrome'}:{}),
+  ...(process.platform==='darwin'?{channel:'chrome',
+    args:['--use-gl=angle','--use-angle=metal','--enable-webgl','--ignore-gpu-blocklist']
+  }:{}),
 });
 const report=[],errors=[];
 try {

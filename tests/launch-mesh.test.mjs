@@ -16,7 +16,11 @@ test('the actual ramp mesh meets the driving surface and does not fill the jump 
   for (const theme of TRACKS) {
     const track = createTrack(theme);
     for (const ramp of track.jumps) {
-      const {deck,trim} = launchMesh(track,ramp);
+      const {deck,trim,banks} = launchMesh(track,ramp);
+      assert.ok(banks.attributes.uv.count===banks.attributes.position.count);
+      const uvs=banks.attributes.uv.array;
+      assert.ok(Math.max(...uvs)-Math.min(...uvs)>1);
+      banks.dispose();
       const top = new Mesh(deck,material);
       for (const t of [.08,.35,.72,.98,1.2]) {
         const s = ramp.start+(ramp.s-ramp.start)*t;

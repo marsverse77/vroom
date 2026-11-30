@@ -128,6 +128,8 @@ export class World {
   this.surfaceMaterials={lane:this.materials.road,wood:mat('#bf966b'),dirt:mat('#b89e71'),stone:mat('#a0a4aa'),ice:mat('#91c6df'),pink:mat('#d992bf'),neon:mat('#505177',{emissive:'#25234f',emissiveIntensity:.25})};this.materials.cliff=mat(th.id==='beach'?'#cfbb98':th.ground,{side:T.DoubleSide});this.sharedMaterials=[...Object.values(this.materials),...Object.values(this.surfaceMaterials)];this.sharedGeometries=Object.values(this.geos);
   const trackMap=this.texture(`./art/materials/${th.id}-road.webp`),terrainMap=this.texture(`./art/materials/${th.id}-terrain.webp`),architecture=this.texture(`./art/materials/${th.id}-architecture.webp`);
   this.materials.road.color.set('#ffffff');this.materials.road.map=trackMap;this.materials.terrain.color.set('#ffffff');this.materials.terrain.map=terrainMap;this.materials.cliff.color.set('#ffffff');this.materials.cliff.map=this.texture(['beach','pirate'].includes(th.id)?'./art/materials/coastal-cliff.webp':['canyon','sunset'].includes(th.id)?'./art/materials/canyon-cliff.webp':['snow','moon','meadow','autumn'].includes(th.id)?`./art/materials/${th.id}-terrain.webp`:['jungle','dino'].includes(th.id)?'./art/materials/prop-10.webp':`./art/materials/${th.id}-architecture.webp`);
+  this.materials.bank=mat('#ffffff',{map:trackMap,vertexColors:true,side:T.DoubleSide});
+  this.sharedMaterials.push(this.materials.bank);
   this.facadeMaterial=mat('#ffffff',{map:architecture});this.facadeGeometry=new T.BoxGeometry(4.05,4.05,4.05);this.sharedMaterials.push(this.facadeMaterial);this.sharedGeometries.push(this.facadeGeometry);
   for(const [key,m] of Object.entries(this.surfaceMaterials)){if(key==='lane')continue;m.map=key==='wood'?this.texture('./art/materials/prop-14.webp'):trackMap;m.color.set('#ffffff');}
   // Bounded cache: keep the active world's painted maps plus shared prop maps.
@@ -365,7 +367,7 @@ export class World {
    const urban=['city','toy'].includes(this.track.theme.id),edge=zone.surface==='wood'?this.surfaceMaterials.wood:urban?this.surfaceMaterials.stone:this.materials.terrain;
    mesh(this.ribbon(a,b,-w-1,-w,.045),edge);mesh(this.ribbon(a,b,w,w+1,.045),edge);
    if(!onRamp&&zone.surface==='lane'){mesh(this.ribbon(a,b,-w+.25,-w+.38,.065),this.materials.dash);mesh(this.ribbon(a,b,w-.38,w-.25,.065),this.materials.dash);}
-   if(zone.terrain==='bridge'&&!['station','galaxy','rainbow'].includes(this.track.theme.id)){for(const side of [-1,1]){const path=[];for(let s=a;s<=b+.01;s+=(b-a)/16){const f=this.track.sample(s),p=f.p.clone().addScaledVector(f.right,side*(w+.55));p.y+=.85;path.push(p);}mesh(new T.TubeGeometry(new T.CatmullRomCurve3(path),32,.08,5,false),this.surfaceMaterials.wood);}}
+   if(zone.terrain==='bridge'&&!['station','galaxy','rainbow'].includes(this.track.theme.assetFamily||this.track.theme.id)){for(const side of [-1,1]){const path=[];for(let s=a;s<=b+.01;s+=(b-a)/16){const f=this.track.sample(s),p=f.p.clone().addScaledVector(f.right,side*(w+.55));p.y+=.85;path.push(p);}mesh(new T.TubeGeometry(new T.CatmullRomCurve3(path),32,.08,5,false),this.surfaceMaterials.wood);}}
    if(zone.terrain==='bridge'){mesh(this.ribbon(a,b,-w-1,w+1,-.25),this.materials.cliff);}
    else if(zone.terrain==='cliff'||zone.terrain==='coast'){mesh(this.landscape(a,b,-w-3,-w-1),this.materials.terrain);mesh(this.landscape(a,b,w+1,90),this.materials.terrain);mesh(this.cliffWall(a,b,-w-3),this.materials.cliff);}
    else if(zone.terrain!=='gap'){mesh(this.landscape(a,b,-90,-w-1),this.materials.terrain);mesh(this.landscape(a,b,w+1,90),this.materials.terrain);}
@@ -402,11 +404,12 @@ export class World {
     const geometry=launchMesh(this.track,ramp);
     mesh(geometry.deck,this.surfaceMaterials[ramp.surface]);
     mesh(geometry.trim,this.materials.rampPaint);
+    mesh(geometry.banks,this.materials.bank);
   }
   const stars=this.track.stars.map((p,i)=>({...p,index:i})).filter(p=>p.s>=start&&p.s<end);if(stars.length){group.userData.stars=stars;group.userData.starMesh=this.instances(this.geos.star,this.materials.star,stars.map(p=>{const f=this.track.sample(p.s);return{p:f.p.clone().addScaledVector(f.right,p.lane).add(new T.Vector3(0,1.3,0))};}),group);}
   this.addBreakables(group,start,end);
   const guests=this.track.guests.filter(p=>p.s>=start&&p.s<end);if(guests.length){group.userData.guests=guests;group.userData.guestMesh=this.instances(this.propCache.get('alien').near,this.materials.props,guests.map(o=>{const f=this.track.sample(o.s);return{p:f.p.clone().addScaledVector(f.right,o.lane),angle:f.angle+Math.PI};}),group);}
-  if(index===0){const f=this.track.sample(4);const arch=new T.Group();const material=this.materials.rail;for(const x of [-w,w]){const p=new T.Mesh(new T.BoxGeometry(.45,7,.45),material);p.position.set(x,3.5,0);p.userData.ownedGeometry=true;arch.add(p);}const top=new T.Mesh(new T.BoxGeometry(w*2+.5,1.3,.5),this.materials.dash);top.position.y=7;top.userData.ownedGeometry=true;arch.add(top);for(let x=-w;x<w;x+=1)for(let y=0;y<2;y++)if((Math.floor(x+w)+y)%2===0){const p=new T.Mesh(new T.BoxGeometry(1,.6,.03),this.materials.road);p.position.set(x+.5,6.7+y*.6,-.27);p.userData.ownedGeometry=true;arch.add(p);}arch.position.copy(f.p);arch.rotation.y=f.angle;group.add(arch);}
+
   this.root.add(group);this.chunks.set(index,group);return group;
  }
  addBreakables(group,start,end){

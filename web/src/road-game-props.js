@@ -92,6 +92,12 @@ export function roadGameMarkers(track) {
     flag.lineTo(side*2.25,-1.53);flag.lineTo(0,-1.15);flag.closePath();
     stripe.add(new T.ShapeGeometry(flag),track.theme.accent,x,5.9,0);
   }
+  const archWidth=track.theme.width+2.8;
+  stripe.add(new T.BoxGeometry(archWidth+.35,.72,.48),'#213c52',0,6,0);
+  for(let i=0;i<cells;i++){
+    const tileWidth=archWidth/cells;
+    stripe.add(new T.BoxGeometry(tileWidth,.31,.51),'#fff8ce',-archWidth/2+(i+.5)*tileWidth,5.83+(i%2)*.34,0);
+  }
   const line=new T.Mesh(stripe.geometry(),material), frame=track.sample(0);
   line.position.copy(frame.p);
   line.rotation.set(-Math.asin(frame.t.y),frame.angle,0,'YXZ');
