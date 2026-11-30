@@ -1,8 +1,18 @@
-import { crossed,mod } from './track.js';
+import { crossed } from './track.js';
 export const RACER_COUNT = 8;
 const startDistances = [2, 4, 11, 13, 20, 22, 31];
 const startLanes = [-3.9, 3.9, -3.4, 3.4, -4.15, 4.15, -3.2];
-const paceOffsets = [-1.8, -.6, -.9, .3, -.1, .9, 1.2];
+// Every driver can pass. The sprinters recharge sooner and hold longer bursts,
+// while the steadier drivers have a lower cruising pace.
+const drivers = [
+  {pace:-3.8, burst:1.2, recharge:18, padEvery:3},
+  {pace:-3.2, burst:1.4, recharge:16, padEvery:3},
+  {pace:-2.6, burst:1.65, recharge:15, padEvery:2},
+  {pace:-2, burst:1.45, recharge:13, padEvery:2},
+  {pace:-1.4, burst:1.7, recharge:14, padEvery:2},
+  {pace:-.9, burst:1.9, recharge:12, padEvery:2},
+  {pace:-.6, burst:2.05, recharge:12.5, padEvery:1},
+];
 export const CRUISE_SPEED = 38;
 export const BOOST_SPEED = 62;
 
@@ -15,6 +25,15 @@ export class Race {
     this.clearTimes=new Float32Array(RACER_COUNT-1);
     this.previousBuddyOffsets=new Float32Array(RACER_COUNT-1);
     this.buddyYield=new Float32Array(RACER_COUNT-1);
+    this.buddyBoostTime = new Float32Array(drivers.length);
+    this.rivalPad = new Uint16Array(drivers.length);
+    this.rivalPreviousS = new Float64Array(drivers.length);
+    this.fieldOrder = Uint8Array.from(drivers, (_, i) => drivers.length - 1 - i);
+    this.rivalLine = new Float32Array(drivers.length);
+    this.rivalPlanAt = Float32Array.from(drivers, (_, i) => 4.1 + i * .12);
+    this.rivalBoostAt = Float32Array.from(drivers, (_, i) => 5 + (i * 3 + track.theme.index * 2) % 11);
+    this.rivalSlope = new Float32Array(drivers.length);
+    this.rivalCorner = new Float32Array(drivers.length);
     this.contacts=new Set();this.bumpTime=0;this.impacts=0;this.lastImpact=null;this.lastBreak=null;this.hitObstacles=new Set();this.bonusStars=0;this.jumpAwards=0;this.rank=RACER_COUNT;}
   reset(){this.lateral=0;this.lateralSpeed=0;this.heading=0;this.speed=Math.max(15,this.speed*.6);this.resets++;this.events.push('reset');}
   step(dt,input={}){
@@ -72,49 +91,170 @@ export class Race {
     this.advanceField(dt,slope,limit);
     this.resolveCarContacts(dt,limit,prev,previousLateral);
     this.keepTrafficClear(limit,prev,previousLateral,dt);
-    if(this.s>=this.track.length){this.s=this.track.length;this.finished=true;this.events.push('finish');}
-  }
-  advanceField(dt,slope,limit){
-    const pace=CRUISE_SPEED*this.car.speed-slope*13;
-    const spread=Math.min(1,Math.max(0,(this.time-2)/3));
-    for(let i=0;i<this.buddies.length;i++){
-      const s=this.buddies[i],lane=this.buddyLanes[i];
-      this.buddySlow[i]=Math.max(0,this.buddySlow[i]-dt);
-      const ds=s-this.s;
-      const dl=lane+this.buddyOffsets[i]-this.lateral;
-      this.previousBuddyOffsets[i]=this.buddyOffsets[i];
-      // A slower buddy offers a passing lane when approached from behind.
-      if(Math.abs(ds)>21)this.buddyYield[i]=0;
-      else if(ds>4&&ds<17&&Math.abs(dl)<2.1&&!this.buddyYield[i]&&this.speed>this.buddySpeeds[i]+.5){
-        let side=Math.abs(dl)>.2?Math.sign(dl):Math.sign(lane)||1;
-        if(Math.abs(this.lateral+side*2.9)>limit)side=-side;
-        const destination=this.lateral+side*2.9;
-        let clear=true;
-        for(let j=0;j<this.buddies.length;j++){
-          if(j===i||Math.abs(this.buddies[j]-s)>7)continue;
-          const other=this.buddyLanes[j]+this.buddyOffsets[j];
-          if(other>Math.min(lane,destination)-2.4&&other<Math.max(lane,destination)+2.4){clear=false;break;}
-        }
-        if(clear)this.buddyYield[i]=destination-lane;
+    if (this.s >= this.track.length) {
+      // Cars on different lines can cross in the same physics step. Take
+      // their order at the stripe, before either car travels beyond it.
+      const fraction = Math.max(0, Math.min(1, (this.track.length - prev) / Math.max(.00001, this.s - prev)));
+      this.time -= dt * (1 - fraction);
+      this.rank = 1;
+      for (let i = 0; i < this.buddies.length; i++) {
+        const from = this.rivalPreviousS[i];
+        if (from + (this.buddies[i] - from) * fraction > this.track.length) this.rank++;
       }
-      this.buddyOffsets[i]+=this.buddyImpulses[i]*dt;
-      this.buddyImpulses[i]*=Math.exp(-dt*4.6);
-      this.buddyOffsets[i]+=(this.buddyYield[i]-this.buddyOffsets[i])*(1-Math.exp(-dt*(this.buddySlow[i]>0?.2:1.45)));
-      this.buddyOffsets[i]=Math.max(-limit-lane,Math.min(limit-lane,this.buddyOffsets[i]));
-      const separation=Math.max(-1.5,Math.min(3,(this.s-s)*.019));
-      let target=pace+spread*(paceOffsets[i]+Math.sin(this.time*.35+i)*.75+separation);
-      if(this.buddySlow[i]>0)target-=4;
-      if(ds< -3.7&&ds> -17&&Math.abs(dl)<2.05)target=Math.min(target,this.speed+Math.max(0,-ds-4.8)*1.6);
-      // Leave room for the preceding car in the same file. All cars start from
-      // rest and share the launch curve before individual pacing takes over.
-      for(let j=0;j<this.buddies.length;j++){
-        const gap=this.buddies[j]-s;
-        if(gap<=0||gap>=9||Math.abs(lane+this.buddyOffsets[i]-this.buddyLanes[j]-this.buddyOffsets[j])>2.4)continue;
-        target=Math.min(target,this.buddySpeeds[j]+Math.max(0,gap-6.2)*2);
-      }
-      this.buddySpeeds[i]+=(target-this.buddySpeeds[i])*(1-Math.exp(-dt*2.15));
+      this.s = this.track.length;
+      this.finished = true;
+      this.events.push('finish');
     }
-    for(let i=0;i<this.buddies.length;i++)this.buddies[i]+=this.buddySpeeds[i]*dt;
+  }
+  clearRacingLine(i, destination) {
+    const s = this.buddies[i];
+    const lane = this.buddyLanes[i] + this.buddyOffsets[i];
+    const low = Math.min(lane, destination) - 2.45;
+    const high = Math.max(lane, destination) + 2.45;
+    for (let j = 0; j <= this.buddies.length; j++) {
+      if (i === j) continue;
+      const isPlayer = j === this.buddies.length;
+      const otherLane = isPlayer ? this.lateral : this.buddyLanes[j] + this.buddyOffsets[j];
+      if (otherLane < low || otherLane > high) continue;
+      const gap = (isPlayer ? this.s : this.buddies[j]) - s;
+      const closing = this.buddySpeeds[i] - (isPlayer ? this.speed : this.buddySpeeds[j]);
+      if (Math.abs(gap) < 7 || Math.abs(gap - closing * .65) < 7) return false;
+    }
+    return true;
+  }
+  planRivalLine(i, limit) {
+    const track = this.track, s = this.buddies[i], base = this.buddyLanes[i];
+    const lane = base + this.buddyOffsets[i], speed = this.buddySpeeds[i];
+    const count = track.frames.length;
+    const frame = Math.floor(Math.max(0, s) / track.length * count) % count;
+    const here = track.frames[frame].t, ahead = track.frames[(frame + 10) % count].t;
+    this.rivalSlope[i] = here.y;
+    const turn = here.z * ahead.x - here.x * ahead.z;
+    this.rivalCorner[i] = Math.min(1, Math.abs(turn) * 4);
+    // Look ahead at racing speed. A pass starts before the following gap is
+    // exhausted, and only into a corridor clear of the player and other rivals.
+    let nearest = 32, blocked = false;
+    for (let j = 0; j <= this.buddies.length; j++) {
+      if (j === i) continue;
+      const isPlayer = j === this.buddies.length;
+      const gap = (isPlayer ? this.s : this.buddies[j]) - s;
+      if (gap < 4 || gap >= nearest) continue;
+      const otherLane = isPlayer ? this.lateral : this.buddyLanes[j] + this.buddyOffsets[j];
+      const otherSpeed = isPlayer ? this.speed : this.buddySpeeds[j];
+      if (Math.abs(otherLane - lane) > 2.4 || speed + 1 < otherSpeed) continue;
+      nearest = gap;
+      blocked = true;
+    }
+    let goal = base;
+    const padIndex = this.rivalPad[i], pad = track.pads[padIndex];
+    if (blocked) {
+      // Prefer a strip of road closer to the centre, then try the outside.
+      const direction = lane > 0 ? -1 : 1;
+      goal = lane + direction * 3.5;
+      if (Math.abs(goal) > limit || !this.clearRacingLine(i, goal)) goal = lane - direction * 3.5;
+    } else if (pad && pad.s - s < 78 && pad.s > s && (padIndex + i) % drivers[i].padEvery === 0) {
+      goal = pad.lane;
+    } else {
+      goal += Math.max(-1.1, Math.min(1.1, turn * 4));
+    }
+    goal = Math.min(limit, Math.max(-limit, goal));
+    if (this.clearRacingLine(i, goal)) this.rivalLine[i] = goal - base;
+    this.rivalPlanAt[i] = this.time + (blocked ? 1.35 : .27 + .025 * i);
+  }
+  limitLaneChange(i, lane, destination) {
+    // A plan can become occupied while the driver is still changing lanes.
+    for (let j = 0; j < this.buddies.length; j++) {
+      if (i === j || Math.abs(this.buddies[j] - this.buddies[i]) >= 5.1) continue;
+      const other = this.buddyLanes[j] + this.buddyOffsets[j];
+      if (destination > lane && other >= lane) destination = Math.min(destination, Math.max(lane, other - 2.5));
+      if (destination < lane && other <= lane) destination = Math.max(destination, Math.min(lane, other + 2.5));
+    }
+    return destination;
+  }
+  advanceField(dt, slope, limit) {
+    const spread = Math.min(1, Math.max(0, (this.time - 2.5) / 2.5));
+    const acceleration = 1 - Math.exp(-dt * 2.15);
+    const boostAcceleration = 1 - Math.exp(-dt * 3.2);
+    for (let i = 0; i < this.buddies.length; i++) {
+      const s = this.buddies[i], lane = this.buddyLanes[i], driver = drivers[i];
+      this.buddySlow[i] = Math.max(0, this.buddySlow[i] - dt);
+      this.buddyBoostTime[i] = Math.max(0, this.buddyBoostTime[i] - dt);
+      const ds = s - this.s;
+      const dl = lane + this.buddyOffsets[i] - this.lateral;
+      this.previousBuddyOffsets[i] = this.buddyOffsets[i];
+      if (this.time >= this.rivalPlanAt[i]) this.planRivalLine(i, limit);
+      // A slower buddy can offer space without cutting across another car.
+      if (Math.abs(ds) > 21) this.buddyYield[i] = 0;
+      else if (ds > 4 && ds < 17 && Math.abs(dl) < 2.1 && !this.buddyYield[i] && this.speed > this.buddySpeeds[i] + .5) {
+        let side = Math.abs(dl) > .2 ? Math.sign(dl) : Math.sign(lane) || 1;
+        if (Math.abs(this.lateral + side * 2.9) > limit) side = -side;
+        const destination = this.lateral + side * 2.9;
+        if (this.clearRacingLine(i, destination)) this.buddyYield[i] = destination - lane;
+      }
+      this.buddyOffsets[i] += this.buddyImpulses[i] * dt;
+      this.buddyImpulses[i] *= Math.exp(-dt * 4.6);
+      const goal = this.buddyYield[i] || this.rivalLine[i];
+      const turnRate = this.buddySlow[i] > 0 ? .2 : 1.45;
+      this.buddyOffsets[i] += (goal - this.buddyOffsets[i]) * (1 - Math.exp(-dt * turnRate));
+      const intendedLane = Math.max(-limit, Math.min(limit, lane + this.buddyOffsets[i]));
+      this.buddyOffsets[i] = this.limitLaneChange(i, lane + this.previousBuddyOffsets[i], intendedLane) - lane;
+      // Close a large gap gradually. The leading driver eases up once out of
+      // sight, and the chasing driver has a capped speed advantage.
+      const chaseGain = i >= 5 ? .23 : .11;
+      const gapPace = ds > 0 ? -Math.min(5.5, ds * .13) : Math.min(10.5, -ds * chaseGain);
+      const localSlope = this.time < 5 ? slope : this.rivalSlope[i];
+      let target = CRUISE_SPEED * this.car.speed - localSlope * 13
+        + spread * (driver.pace + gapPace - this.rivalCorner[i] * 1.65);
+      if (this.time >= this.rivalBoostAt[i] && this.buddyBoostTime[i] === 0 && ds < 9 && this.rivalCorner[i] < .85) {
+        this.buddyBoostTime[i] = driver.burst;
+        // Sprinters can use a short slipstream to recharge their next burst.
+        const drafting = ds < -4 && ds > -32 && Math.abs(dl) < 3.1;
+        this.rivalBoostAt[i] = this.time + driver.recharge * (drafting ? .78 : 1);
+      }
+      const boosted = this.buddyBoostTime[i] > 0;
+      if (boosted) target = Math.min(BOOST_SPEED * this.car.speed, target + 21);
+      if (this.buddySlow[i] > 0) target -= 4;
+      if (ds < -3.7 && ds > -17 && Math.abs(dl) < 2.05) target = Math.min(target, this.speed + Math.max(0, -ds - 4.8) * 1.6);
+      // Follow the car in the same file until a safe passing corridor opens.
+      for (let j = 0; j < this.buddies.length; j++) {
+        const gap = this.buddies[j] - s;
+        if (gap <= 0 || gap >= 9 || Math.abs(lane + this.buddyOffsets[i] - this.buddyLanes[j] - this.buddyOffsets[j]) > 2.4) continue;
+        target = Math.min(target, this.buddySpeeds[j] + Math.max(0, gap - 6.2) * 2);
+      }
+      this.buddySpeeds[i] += (target - this.buddySpeeds[i]) * (boosted ? boostAcceleration : acceleration);
+    }
+    // Advance front to back so the following car sees where the car in front
+    // actually ended this step, including braking in a line of three or more.
+    const order = this.fieldOrder;
+    for (let n = 1; n < order.length; n++) {
+      const i = order[n];
+      let j = n;
+      while (j > 0 && this.buddies[order[j - 1]] < this.buddies[i]) {
+        order[j] = order[j - 1];
+        j--;
+      }
+      order[j] = i;
+    }
+    for (let n = 0; n < order.length; n++) {
+      const i = order[n], before = this.buddies[i], lane = this.buddyLanes[i] + this.buddyOffsets[i];
+      this.rivalPreviousS[i] = before;
+      for (let j = 0; j < n; j++) {
+        const front = order[j];
+        if (Math.abs(lane - this.buddyLanes[front] - this.buddyOffsets[front]) >= 2.45) continue;
+        const maxAdvance = Math.max(0, this.buddies[front] - 4.8 - before);
+        this.buddySpeeds[i] = Math.min(this.buddySpeeds[i], maxAdvance / Math.max(.001, dt));
+      }
+      this.buddies[i] += this.buddySpeeds[i] * dt;
+      let index = this.rivalPad[i], pad = this.track.pads[index];
+      while (pad && pad.s <= this.buddies[i]) {
+        const lane = this.buddyLanes[i] + this.buddyOffsets[i];
+        if (pad.s > before && Math.abs(pad.lane - lane) < 3.4) {
+          this.buddyBoostTime[i] = Math.max(1.8, this.buddyBoostTime[i]);
+        }
+        pad = this.track.pads[++index];
+      }
+      this.rivalPad[i] = index;
+    }
   }
   resolveCarContacts(dt,limit,previousS,previousLateral){
     for(let i=0;i<this.buddies.length;i++){
@@ -132,7 +272,7 @@ export class Race {
       const previousDl=previousLateral-this.buddyLanes[i]-this.previousBuddyOffsets[i];
       if(Math.abs(previousDl)<2.1||Math.abs(previousDl)-Math.abs(dl)<dt*.2)continue;
       const crossing=(Math.abs(previousDl)-2.1)/(Math.abs(previousDl)-Math.abs(dl));
-      const previousDs=this.buddies[i]-this.buddySpeeds[i]*dt-previousS;
+      const previousDs=this.rivalPreviousS[i]-previousS;
       if(Math.abs(previousDs+(ds-previousDs)*crossing)>3.1)continue;
       this.contacts.add(i);
       this.clearTimes[i]=0;
@@ -157,7 +297,7 @@ export class Race {
     this.rank=1;
     for(let i=0;i<this.buddies.length;i++){
       const lane=this.buddyLanes[i]+this.buddyOffsets[i],dl=this.lateral-lane;
-      const ds=this.buddies[i]-this.s,previousDs=this.buddies[i]-this.buddySpeeds[i]*dt-previousS;
+      const ds=this.buddies[i]-this.s,previousDs=this.rivalPreviousS[i]-previousS;
       if(this.jump<.4&&Math.abs(ds)<4.5&&Math.abs(dl)<2.12){
         if(Math.abs(previousDs)>=4.35){
           if(previousDs>0){this.s=Math.max(previousS,this.buddies[i]-4.5);this.speed=Math.min(this.speed,this.buddySpeeds[i]);}

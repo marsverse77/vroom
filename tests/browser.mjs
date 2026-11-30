@@ -11,12 +11,22 @@ async function shot(name){await page.screenshot({path:new URL(`${name}.png`,out)
 async function visibleControls(){return page.locator('button').evaluateAll(bs=>bs.filter(b=>b.offsetWidth&&b.offsetHeight&&getComputedStyle(b).visibility!=='hidden').map(b=>{const r=b.getBoundingClientRect();return {text:b.getAttribute('aria-label')||b.textContent.trim(),x:r.x,y:r.y,w:r.width,h:r.height,inside:r.x>=-1&&r.y>=-1&&r.right<=innerWidth+1&&r.bottom<=innerHeight+1,scrollable:!!b.closest('.carousel,.track-browser') && b.dataset.action !== 'race'};}).filter(b=>!b.inside&&!b.scrollable));}
 for(const [w,h] of [[1280,800],[1024,600],[844,390],[390,844],[800,1280]]){
  await page.setViewportSize({width:w,height:h});await page.reload();await page.getByRole('button',{name:'GO! Let’s play',exact:true}).waitFor();await shot(`home-${w}x${h}`);assert.deepEqual(await visibleControls(),[],`Home clipping ${w}x${h}`);
- await page.getByRole('button',{name:'GO! Let’s play',exact:true}).click();await page.waitForTimeout(800);await shot(`garage-${w}x${h}`);assert.deepEqual(await visibleControls(),[],`Garage clipping ${w}x${h}`);
- await page.getByRole('button',{name:'THAT’S MY BUDDY ➜',exact:true}).click();await page.getByRole('button',{name:'Ocean blue',exact:true}).click();assert.deepEqual(await visibleControls(),[],`Paint clipping ${w}x${h}`);await shot(`paint-${w}x${h}`);
- await page.getByRole('button',{name:'LET’S ADVENTURE ➜',exact:true}).click();assert.equal(await page.locator('.track-card').count(),20);assert.deepEqual(await visibleControls(),[],`Tracks clipping ${w}x${h}`);await shot(`tracks-${w}x${h}`);
+ await page.getByRole('button',{name:'GO! Let’s play',exact:true}).click();
+ const startingBuddy = await page.locator('.driver-plate h2').innerText();
+ await page.getByRole('button',{name:'Next buddy'}).click();
+ assert.notEqual(await page.locator('.driver-plate h2').innerText(),startingBuddy);
+ await page.getByRole('button',{name:'Previous buddy'}).click();
+ assert.equal(await page.locator('.driver-plate h2').innerText(),startingBuddy);
+ await page.waitForTimeout(300);await shot(`garage-${w}x${h}`);assert.deepEqual(await visibleControls(),[],`Garage clipping ${w}x${h}`);
+ await page.getByRole('button',{name:'Pick paint',exact:true}).click();await page.getByRole('button',{name:'Ocean blue',exact:true}).click();assert.deepEqual(await visibleControls(),[],`Paint clipping ${w}x${h}`);await shot(`paint-${w}x${h}`);
+ await page.getByRole('button',{name:'Pick a world',exact:true}).click();assert.equal(await page.locator('.track-card').count(),20);assert.deepEqual(await visibleControls(),[],`Tracks clipping ${w}x${h}`);await shot(`tracks-${w}x${h}`);
  await page.getByRole('button',{name:/start race/i}).click();await page.getByRole('button',{name:'Pause race',exact:true}).waitFor();await page.waitForTimeout(4000);await shot(`race-${w}x${h}`);assert.deepEqual(await visibleControls(),[],`Race clipping ${w}x${h}`);
  await page.getByRole('button',{name:'Pause race',exact:true}).click();await shot(`pause-${w}x${h}`);assert.deepEqual(await visibleControls(),[],`Pause clipping ${w}x${h}`);const t=await page.evaluate(()=>window.vroomDiagnostics().race.time);await page.waitForTimeout(250);assert.equal(await page.evaluate(()=>window.vroomDiagnostics().race.time),t);await page.getByRole('button',{name:'KEEP VROOMING ➜',exact:true}).click();
- await page.evaluate(()=>window.vroomQA.finish());await page.getByText('ANOTHER ADVENTURE IN THE BOOKS').waitFor();await shot(`victory-${w}x${h}`);assert.deepEqual(await visibleControls(),[],`Victory clipping ${w}x${h}`);report.viewports.push({width:w,height:h,flow:'home → garage → paint → tracks → race → pause → resume → victory',passed:true});
+ await page.evaluate(()=>window.vroomQA.finish());await page.locator('.finish-stage .finish-place').waitFor();
+ const result=await page.evaluate(()=>window.vroomDiagnostics().race);
+ assert.equal(parseInt(await page.locator('.finish-place strong').innerText(),10),result.rank);
+ assert.equal(await page.locator('.finish-title h1').innerText(),result.rank===1?'VICTORY!':'FINISH!');
+ await shot(`victory-${w}x${h}`);assert.deepEqual(await visibleControls(),[],`Victory clipping ${w}x${h}`);report.viewports.push({width:w,height:h,flow:'home → garage → paint → tracks → race → pause → resume → victory',passed:true});
 }
 await page.setViewportSize({width:1280,height:800});
 for(let i=0;i<20;i++){await page.evaluate(i=>{window.vroomQA.select(i,i);return window.vroomQA.start();},i);await page.waitForTimeout(400);await page.evaluate(()=>{const r=window.vroomQA.get().race;window.vroomQA.warp(r.track.length*.48);});await page.waitForTimeout(200);await shot(`circuit-${String(i+1).padStart(2,'0')}`);const d=await page.evaluate(()=>window.vroomDiagnostics());assert.ok(d.graphics.chunks<=8);report.tracks.push({index:i,track:d.track,drawCalls:d.graphics.drawCalls,triangles:d.graphics.triangles,chunks:d.graphics.chunks});}
