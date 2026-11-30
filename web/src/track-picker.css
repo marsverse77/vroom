@@ -1,0 +1,76 @@
+/* The map browser and optional details scroll above a dedicated action row. */
+.track-screen {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  grid-template-columns: minmax(0, 1fr);
+}
+.track-screen > .track-layout {
+  height: auto;
+  min-height: 0;
+  grid-template-rows: minmax(0, 1fr);
+  padding-left: max(2.5%, env(safe-area-inset-left));
+  padding-right: max(2.5%, env(safe-area-inset-right));
+}
+.track-screen .track-browser, .track-screen .track-detail {
+  min-width: 0;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior-y: contain;
+  touch-action: pan-y;
+  pointer-events: auto;
+}
+.track-card.selected::after {
+  content: '✓';
+  position: absolute;
+  left: 8px;
+  top: 8px;
+  background: #076967;
+  color: white;
+  border: 2px solid #d7ffb2;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  text-align: center;
+  line-height: 20px;
+  font-weight: bold;
+}
+.track-card.selected .track-number {visibility: hidden;}
+.track-start-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 8px max(3%, env(safe-area-inset-right)) max(12px, calc(env(safe-area-inset-bottom) + 6px)) max(3%, env(safe-area-inset-left));
+  border-top: 2px solid #c3dbd4;
+  background: #fffdf2;
+  box-shadow: 0 -3px 12px #244d5512;
+}
+.start-selection {display:flex; align-items:center; gap:12px; min-width:0;}
+.start-selection > div {min-width:0;}
+.start-track-art {width:66px; aspect-ratio:1.48; border:2px solid white; border-radius:9px; flex:none; box-shadow:0 2px 4px #20535e33;}
+.start-selection strong {display:block; overflow-wrap:anywhere; font:clamp(16px,2.2vw,27px)/1.05 ExoSpeed,sans-serif; color:#184d5c;}
+.start-selection small {display:block; margin-top:4px; color:#3b636d; font-size:12px;}
+.track-start-bar .start-race {min-height:48px; min-width:clamp(130px,22vw,280px); padding:9px 18px; gap:14px; font-size:clamp(15px,2.4vw,23px); flex:none;}
+@media (max-width:679px), (max-height:470px) {
+  .track-screen > .track-layout {display:block; padding-top:8px; padding-bottom:5px;}
+  .track-screen .track-detail {display:none;}
+  .track-screen .track-browser {height:100%; padding-right:0;}
+  .track-screen .section-heading {display:block; margin-bottom:10px;}
+  .track-screen .section-heading > div:first-child {display:none;}
+  .track-screen .filter-tabs {margin-top:0;}
+  .track-start-bar {gap:8px;}
+}
+@media (orientation:landscape) and (max-height:470px) {
+  .track-screen .track-grid {grid-template-columns:repeat(4,minmax(0,1fr));gap:9px;}
+  .track-screen .track-card .track-art {aspect-ratio:1.95;}
+  .track-screen .topbar {height:50px;}
+}
+@media (max-width:440px) {
+  .track-screen .topbar {gap:8px; padding-inline:10px;}
+  .track-screen .topbar .page-label {min-width:0;}
+  .track-start-bar {padding-inline:max(8px,env(safe-area-inset-left)) max(8px,env(safe-area-inset-right));}
+  .start-selection {gap:6px;}
+  .start-track-art {width:39px;}
+  .start-selection small {font-size:10px;}
+  .track-start-bar .start-race {min-width:112px; padding-inline:10px; gap:5px;}
+}
