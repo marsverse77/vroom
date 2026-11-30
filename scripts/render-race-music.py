@@ -20,6 +20,9 @@ SCALES = {
     "major": (0, 2, 4, 5, 7, 9, 11), "minor": (0, 2, 3, 5, 7, 8, 10),
     "dorian": (0, 2, 3, 5, 7, 9, 10), "mixolydian": (0, 2, 4, 5, 7, 9, 10),
     "lydian": (0, 2, 4, 6, 7, 9, 11),
+    "harmonic_minor": (0, 2, 3, 5, 7, 8, 11),
+    "melodic_minor": (0, 2, 3, 5, 7, 9, 11),
+    "double_harmonic": (0, 1, 4, 5, 7, 8, 11),
 }
 # Positions within a bar, encoded in hexadecimal sixteenths:
 # kick, backbeat, hat/shaker, bass, chord stabs, auxiliary percussion, swing.
@@ -45,6 +48,18 @@ GROOVES = {
     "cascade": ("068", "4c", "0268acde", "0269ce", "27bf", "357adf", .03),
     "samba": ("0369b", "4c", "0235678abdef", "03689ce", "367abe", "247abf", .10),
     "rocket": ("0368c", "4c", "024678acef", "023679bdef", "269d", "37bf", .00),
+    "regatta": ("089", "4c", "0246ace", "0468be", "26ae", "37abef", .19),
+    "motorik": ("048c", "4c", "02468ace", "024678acf", "369e", "3bdf", .01),
+    "skank": ("089", "48c", "02468acdef", "0678bd", "26ae", "37bf", .14),
+    "bolero": ("08a", "347bc", "02468ace", "0378bde", "269c", "3579def", .06),
+    "rail": ("028a", "4bc", "01245689acde", "048ce", "26ae", "37bf", .17),
+    "patter": ("069", "4bce", "0245678acef", "0358abe", "369e", "256abef", .22),
+    "shuffle": ("08a", "4c", "0234678abcdef", "03478bcf", "37bf", "7ef", .31),
+    "shuffle_pop": ("038a", "4c", "024678ace", "0358ad", "369d", "37af", .18),
+    "tresillo": ("069", "3c", "02468ace", "0369be", "369e", "25ae", .09),
+    "clock": ("048b", "4c", "01246789abce", "0268bcf", "26ad", "357bdf", .01),
+    "drift": ("069c", "48c", "02468ace", "03568acd", "369e", "7bef", .10),
+    "procession": ("08", "46ce", "246ace", "048bc", "26ae", "37bf", .08),
 }
 # Additive spectra, with a separate brightness envelope for each material.
 # Values are harmonic amplitudes, brightness falloff, attack, and release.
@@ -72,6 +87,14 @@ TONES = {
     "rubber": ((1, .51, .22, .18, .12), 5.4, .007, .085),
     "upright": ((1, .68, .29, .20, .11, .07), 3.5, .012, .078),
     "log": ((1, .40, .24, .13), 4.6, .007, .085),
+    "organ": ((1, .59, .19, .41, .04, .14, .03, .06), .22, .016, .095),
+    "fiddle": ((1, .63, .54, .32, .24, .21, .11, .07), .52, .042, .09),
+    "ocarina": ((1, .075, .025), .55, .027, .15),
+    "muted": ((.85, 1, .73, .42, .22, .13, .07), 2.1, .026, .1),
+    "soprano": ((1, .34, .46, .21, .18, .08), .75, .037, .11),
+    "clav": ((1, .61, .48, .28, .10, .17), 7.9, .003, .075),
+    "baritone": ((1, .80, .45, .27, .14, .11, .06), 1.4, .029, .095),
+    "bouzouki": ((1, .35, .27, .37, .12, .22, .10, .11), 4.4, .004, .12),
 }
 # Inharmonic partials give each struck or tine instrument a distinctive attack.
 MALLETS = {
@@ -83,6 +106,10 @@ MALLETS = {
     "keys": ((1, 2, 2.99, 4.03, 7.02), (1, .32, .24, .1, .07), (.73, .32, .15, .11, .04)),
     "harp": ((1, 2.002, 3.002, 4.01, 5.012), (1, .48, .29, .17, .12), (.53, .25, .16, .09, .06)),
     "fm": ((1, 2.002, 3.58, 5.13), (1, .38, .35, .16), (.72, .35, .17, .08)),
+    "kalimba": ((1, 2.02, 5.14, 7.28), (1, .18, .46, .13), (.62, .11, .077, .029)),
+    "dulcimer": ((1, 1.004, 2.005, 3.012, 4.16), (.65, .5, .43, .20, .13), (.68, .74, .31, .15, .055)),
+    "celesta": ((1, 2.01, 3.93, 5.27), (1, .13, .65, .2), (.88, .23, .23, .11)),
+    "bronze": ((1, 1.496, 2.34, 3.06, 4.56), (1, .12, .33, .30, .14), (.70, .48, .26, .19, .074)),
 }
 
 
@@ -104,7 +131,7 @@ def tone(name, midi, milliseconds):
     else:
         harmonics, falloff, attack, _ = TONES[name]
         phase = TAU * freq * t
-        if name in ("flute", "air", "reed", "horn", "surf", "soar", "squeeze"):
+        if name in ("flute", "air", "reed", "horn", "surf", "soar", "squeeze", "fiddle", "soprano", "ocarina"):
             phase += freq * .00075 * np.sin(TAU * 5.5 * t) * (1 - np.exp(-t * 9))
         if name in ("twang", "rubber", "log"):
             phase += freq * .007 * (1 - np.exp(-t * 45))
@@ -112,7 +139,7 @@ def tone(name, midi, milliseconds):
         for i, amp in enumerate(harmonics, 1):
             if amp and i * freq < RATE * .46:
                 wave += amp * np.sin(i * phase + .09 * (i - 1)) * np.exp(-t * falloff * (.26 + i * .32))
-        if name in ("soar", "squeeze", "pad", "mandolin", "drive", "surf"):
+        if name in ("soar", "squeeze", "pad", "mandolin", "drive", "surf", "bouzouki"):
             wave += .24 * np.sin(phase * 1.003) + .16 * np.sin(phase * 1.995)
         if name == "drive":
             wave = np.tanh(1.6 * wave)
@@ -180,7 +207,7 @@ def render(score, seed):
 
     phrases = (motif(score.motif), motif(score.reply))
     swing = rhythm[-1]
-    electric = score.groove in ("disco","breaks","half","lift","rocket","bounce","cascade")
+    electric = score.groove in ("disco","breaks","half","lift","rocket","bounce","cascade","motorik","clock","drift")
     airy = score.lead in ("air","fm","glass","vibes","flute","bells")
     for bar in range(16):
         chord = score.progression[bar % 8]

@@ -83,3 +83,9 @@
 .route-label[data-alert="hill"] .road-alert {display:flex; background:#a1edbc}
 .road-alert svg {width:24px; height:15px; fill:none; stroke:currentColor; stroke-width:2; stroke-linecap:round; stroke-linejoin:round}
 .route-label[data-alert="jump"] .hill-glyph,.route-label[data-alert="hill"] .jump-glyph {display:none}
+
+.route-label:is([data-alert="flags"], [data-alert="rings"], [data-alert="sprint"]) .road-alert {display:flex;background:#ffdf87}
+.route-label:is([data-alert="flags"], [data-alert="rings"], [data-alert="sprint"]) .road-alert svg {display:none}
+
+.route-label #route-name {min-width:0;overflow:hidden;text-overflow:ellipsis}
+.road-alert {flex-shrink:0}

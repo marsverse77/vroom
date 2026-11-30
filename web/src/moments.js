@@ -1,10 +1,13 @@
 import * as T from 'three';
+import { TOUR_EXPANSION } from './tour-expansion.js';
+import { isTourModel, tourModelGeometry } from './tour-models.js';
 import { builder } from './models.js';
 import { projectUV } from './environment.js';
 import { erodedColumn,erodedArch,leafyTree,sailboat } from './scenic-mesh.js';
 // Each location has a signature passage and a jump landmark. Fractions are tied
 // to the authored route, so these structures are encountered on the drive itself.
 export const MOMENTS={
+ ...Object.fromEntries(TOUR_EXPANSION.map(course=>[course.id,[course.companion,[course.jumps[1],course.model,course.jumpName]]])),
  meadow:[[.14,'flowergate','Welcome to Windmill Valley'],[.53,'covered','Over the babbling brook']],
  canyon:[[.29,'rockarch','Through the sandstone arch'],[.48,'spires','Canyon-gap jump']],
  station:[[.3,'solar','Between the solar sails'],[.6,'orbital','Docking-ring transfer']],
@@ -27,12 +30,30 @@ export const MOMENTS={
  galaxy:[[.3,'planets','Between two little planets'],[.55,'saturn','Through Saturn’s rings']],
 };
 
-export function momentGeometry(kind,width=16,groundDrop=0){
+export function momentGeometry(kind,width=16,groundDrop=0,terrain){
  const b=builder(),half=width/2+3.5,box=(c,x,y,z,w,h,d,rz=0)=>b.add(new T.BoxGeometry(w,h,d),c,x,y,z,1,1,1,0,0,rz);
  const arch=(color,r=half+.7,y=0,z=0,thick=1)=>b.add(new T.TorusGeometry(r,thick,8,32,Math.PI),color,0,y,z);
  const pole=(x,z,h,color='#b99159',r=.45)=>b.cyl(color,x,h/2,z,r,r*1.2,h);
  const rings=(color)=>{for(let z=0;z<35;z+=17)b.add(new T.TorusGeometry(half+.5,.45,7,40),color,0,7,z,1,.75,1);};
  const rock=(x,z,h,color)=>b.add(erodedColumn(4.1,h+groundDrop,x*.1),color,x,-groundDrop,z);
+ if(isTourModel(kind)){
+   const model=tourModelGeometry(kind);model.computeBoundingBox();
+   // Place the near face outside the rail, also for wide wings and derricks.
+   model.scale(1.5,1.5,1.5);
+   const air=['mantaray','airship','hotair','papercrane'].includes(kind),boat=kind==='gondola';
+   const x=boat?-half-6-model.boundingBox.max.x:half+3-model.boundingBox.min.x;
+   if(terrain==='bridge'&&!boat&&!air){
+     const bounds=model.boundingBox,w=bounds.max.x-bounds.min.x+3,d=bounds.max.z-bounds.min.z+3;
+     const center=x+(bounds.min.x+bounds.max.x)*.5;
+     box('#a58a66',center,-.30,6,w,.60,d);
+     const bottom=-Math.max(9,groundDrop+1);
+     for(const sx of [-1,1])for(const sz of [-1,1]){
+       b.cyl('#927454',center+sx*w*.41,bottom/2,6+sz*d*.40,.29,.39,-bottom,0,0,7);
+     }
+   }
+   b.add(model,'#ffffff',x,boat?-groundDrop:air?2:0,6);
+   return b.geometry();
+ }
  switch(kind){
  case 'rockarch':case 'basalt':case 'icearch':case 'geode':{
   const c={rockarch:'#ffeacb',basalt:'#b1a2bd',icearch:'#c9f5ff',geode:'#d2b5f5'}[kind];for(const z of [0,24]){for(const s of [-1,1])rock(s*(half+3.6),z,s<0?14:19,c);b.add(erodedArch(half+3.6,2,1.8),c,0,0,z);}break;

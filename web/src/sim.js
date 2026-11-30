@@ -1,6 +1,15 @@
 import { crossed } from './track.js';
 import { launchVelocity, flightDuration } from './jump-physics.js';
+import { advanceRoadGame } from './road-games.js';
 export const RACER_COUNT = 8;
+export const RACE_LAPS = 3;
+
+// Total distance determines race order. Physical encounters use the nearest
+// copy of the other car on the closed road, including when overtaking a backmarker.
+export function roadGap(from, to, length) {
+  const gap = to - from;
+  return Math.abs(gap) <= length / 2 ? gap : gap - Math.round(gap/length)*length;
+}
 const startDistances = [2, 4, 11, 13, 20, 22, 31];
 const startLanes = [-3.9, 3.9, -3.4, 3.4, -4.15, 4.15, -3.2];
 // Every driver can pass. The sprinters recharge sooner and hold longer bursts,
@@ -19,6 +28,9 @@ export const BOOST_SPEED = 62;
 
 export class Race {
   constructor(track,car){this.track=track;this.car=car;this.slopeFrame=track.sample(0);this.s=0;this.lateral=0;this.lateralSpeed=0;this.heading=0;this.speed=0;this.time=0;this.charge=100;this.boosting=false;this.boostLocked=false;this.padTime=0;this.jump=0;this.jumpVelocity=0;this.launchRamp=null;this.airTime=0;this.collected=new Set();this.finished=false;this.resets=0;this.padHits=0;this.jumps=0;this.events=[];this.buddies=[...startDistances];this.buddyLanes=[...startLanes];
+    this.laps=RACE_LAPS;
+    this.totalDistance=track.length*this.laps;
+    this.bankedStars=0;
     this.buddySpeeds=new Float32Array(RACER_COUNT-1);
     this.buddyOffsets=new Float32Array(RACER_COUNT-1);
     this.buddyImpulses=new Float32Array(RACER_COUNT-1);
@@ -62,7 +74,7 @@ export class Race {
     this.bumpTime=Math.max(0,this.bumpTime-dt);
     // Same-lane traffic eases the following car back. No bump event is sent.
     for(let i=0;i<this.buddies.length;i++){
-      const gap=this.buddies[i]-this.s;
+      const gap=roadGap(this.s,this.buddies[i],this.track.length);
       if(gap<3.7||gap>17||Math.abs(this.lateral-this.buddyLanes[i]-this.buddyOffsets[i])>2.05)continue;
       const safe=this.buddySpeeds[i]+Math.max(0,gap-4.8)*1.6;
       this.speed-=Math.max(0,this.speed-safe)*(1-Math.exp(-dt*8));
@@ -73,8 +85,10 @@ export class Race {
     this.advanceJump(prev, dt, input.spin);
     this.track.stars.forEach((p,i)=>{if(!this.collected.has(i)&&crossed(prev,this.s,p.s,this.track.length)&&Math.abs(this.lateral-p.lane)<2.5){this.collected.add(i);this.lastStarIndex=i;this.charge=Math.min(100,this.charge+5);this.events.push('star');}});
     // Sweep the car nose through each prop so boost and 30 Hz frames cannot skip a hit.
+    const lapStart = Math.floor(prev/this.track.length)*this.track.length;
     if(this.jump < .8) for(const obstacle of this.track.obstacles){
-      if(prev - 1.7 > obstacle.s || this.s + 2 < obstacle.s || this.hitObstacles.has(obstacle.index)) continue;
+      const distance = lapStart + obstacle.s;
+      if(prev - 1.7 > distance || this.s + 2 < distance || this.hitObstacles.has(obstacle.index)) continue;
       if(Math.abs(this.lateral-obstacle.lane)>1.65) continue;
       this.hitObstacles.add(obstacle.index);
       const side=-Math.sign(obstacle.lane);
@@ -90,17 +104,24 @@ export class Race {
     this.advanceField(dt,slope,limit);
     this.resolveCarContacts(dt,limit,prev,previousLateral);
     this.keepTrafficClear(limit,prev,previousLateral,dt);
-    if (this.s >= this.track.length) {
+    if (this.s < this.totalDistance && this.s >= lapStart + this.track.length) {
+      this.bankedStars += this.collected.size;
+      this.collected.clear();
+      this.hitObstacles.clear();
+      this.events.push('lap');
+    }
+    advanceRoadGame(this, prev, this.s);
+    if (this.s >= this.totalDistance) {
       // Cars on different lines can cross in the same physics step. Take
       // their order at the stripe, before either car travels beyond it.
-      const fraction = Math.max(0, Math.min(1, (this.track.length - prev) / Math.max(.00001, this.s - prev)));
+      const fraction = Math.max(0, Math.min(1, (this.totalDistance - prev) / Math.max(.00001, this.s - prev)));
       this.time -= dt * (1 - fraction);
       this.rank = 1;
       for (let i = 0; i < this.buddies.length; i++) {
         const from = this.rivalPreviousS[i];
-        if (from + (this.buddies[i] - from) * fraction > this.track.length) this.rank++;
+        if (from + (this.buddies[i] - from) * fraction > this.totalDistance) this.rank++;
       }
-      this.s = this.track.length;
+      this.s = this.totalDistance;
       this.finished = true;
       this.events.push('finish');
     }
@@ -111,6 +132,7 @@ export class Race {
       const ramp = this.track.takeoffBetween(previousDistance, this.s, this.lateral);
       if (!ramp) return;
       this.launchRamp = ramp;
+      this.launchDistance = Math.floor((this.s-ramp.s)/this.track.length)*this.track.length+ramp.s;
       this.jump = ramp.rise;
       this.jumpVelocity = launchVelocity(ramp, gravity);
       this.jumpDuration = flightDuration(ramp, gravity);
@@ -122,7 +144,7 @@ export class Race {
       this.jumps++;
       this.events.push('jump');
       // The part of the step before crossing the lip was spent on the ramp.
-      dt *= (this.s - ramp.s) / (this.s - previousDistance);
+      dt *= (this.s - this.launchDistance) / (this.s - previousDistance);
     }
     this.airTime += dt;
     if (wantsSpin && this.canSpin && !this.spinStarted && this.airTime < this.jumpDuration * .35) {
@@ -137,8 +159,9 @@ export class Race {
     // At boost speed the apex can be past the receiving bank. Take the photo
     // while the gap is still under the tires and the car is clear of the lip.
     const ramp = this.launchRamp;
-    if (ramp && !this.jumpRewarded && this.s > ramp.s && this.s < ramp.gapEnd
-        && (this.s >= ramp.s + .60 * (ramp.gapEnd - ramp.s) || this.jumpVelocity <= 0)
+    const flightDistance = this.s - this.launchDistance;
+    if (ramp && !this.jumpRewarded && flightDistance > 0 && flightDistance < ramp.gapEnd - ramp.s
+        && (flightDistance >= .60 * (ramp.gapEnd - ramp.s) || this.jumpVelocity <= 0)
         && this.jump > ramp.rise + .5 && this.airTime >= .11) {
       this.jumpRewarded = true;
       this.bonusStars += 3;
@@ -165,7 +188,7 @@ export class Race {
       const isPlayer = j === this.buddies.length;
       const otherLane = isPlayer ? this.lateral : this.buddyLanes[j] + this.buddyOffsets[j];
       if (otherLane < low || otherLane > high) continue;
-      const gap = (isPlayer ? this.s : this.buddies[j]) - s;
+      const gap = roadGap(s,isPlayer ? this.s : this.buddies[j],this.track.length);
       const closing = this.buddySpeeds[i] - (isPlayer ? this.speed : this.buddySpeeds[j]);
       if (Math.abs(gap) < 7 || Math.abs(gap - closing * .65) < 7) return false;
     }
@@ -186,7 +209,7 @@ export class Race {
     for (let j = 0; j <= this.buddies.length; j++) {
       if (j === i) continue;
       const isPlayer = j === this.buddies.length;
-      const gap = (isPlayer ? this.s : this.buddies[j]) - s;
+      const gap = roadGap(s,isPlayer ? this.s : this.buddies[j],this.track.length);
       if (gap < 4 || gap >= nearest) continue;
       const otherLane = isPlayer ? this.lateral : this.buddyLanes[j] + this.buddyOffsets[j];
       const otherSpeed = isPlayer ? this.speed : this.buddySpeeds[j];
@@ -195,13 +218,15 @@ export class Race {
       blocked = true;
     }
     let goal = base;
-    const padIndex = this.rivalPad[i], pad = track.pads[padIndex];
+    const ordinal = this.rivalPad[i], padCount = track.pads.length;
+    const pad = track.pads[ordinal % padCount];
+    const padDistance = pad ? Math.floor(ordinal / padCount)*track.length + pad.s : Infinity;
     if (blocked) {
       // Prefer a strip of road closer to the centre, then try the outside.
       const direction = lane > 0 ? -1 : 1;
       goal = lane + direction * 3.5;
       if (Math.abs(goal) > limit || !this.clearRacingLine(i, goal)) goal = lane - direction * 3.5;
-    } else if (pad && pad.s - s < 78 && pad.s > s && (padIndex + i) % drivers[i].padEvery === 0) {
+    } else if (pad && padDistance - s < 78 && padDistance > s && (ordinal + i) % drivers[i].padEvery === 0) {
       goal = pad.lane;
     } else {
       goal += Math.max(-1.1, Math.min(1.1, turn * 4));
@@ -213,7 +238,7 @@ export class Race {
   limitLaneChange(i, lane, destination) {
     // A plan can become occupied while the driver is still changing lanes.
     for (let j = 0; j < this.buddies.length; j++) {
-      if (i === j || Math.abs(this.buddies[j] - this.buddies[i]) >= 5.1) continue;
+      if (i === j || Math.abs(roadGap(this.buddies[i],this.buddies[j],this.track.length)) >= 5.1) continue;
       const other = this.buddyLanes[j] + this.buddyOffsets[j];
       if (destination > lane && other >= lane) destination = Math.min(destination, Math.max(lane, other - 2.5));
       if (destination < lane && other <= lane) destination = Math.max(destination, Math.min(lane, other + 2.5));
@@ -228,7 +253,8 @@ export class Race {
       const s = this.buddies[i], lane = this.buddyLanes[i], driver = drivers[i];
       this.buddySlow[i] = Math.max(0, this.buddySlow[i] - dt);
       this.buddyBoostTime[i] = Math.max(0, this.buddyBoostTime[i] - dt);
-      const ds = s - this.s;
+      const raceGap = s - this.s;
+      const ds = roadGap(this.s,s,this.track.length);
       const dl = lane + this.buddyOffsets[i] - this.lateral;
       this.previousBuddyOffsets[i] = this.buddyOffsets[i];
       if (this.time >= this.rivalPlanAt[i]) this.planRivalLine(i, limit);
@@ -250,7 +276,7 @@ export class Race {
       // Close a large gap gradually. The leading driver eases up once out of
       // sight, and the chasing driver has a capped speed advantage.
       const chaseGain = i >= 5 ? .23 : .11;
-      const gapPace = ds > 0 ? -Math.min(5.5, ds * .13) : Math.min(10.5, -ds * chaseGain);
+      const gapPace = raceGap > 0 ? -Math.min(5.5, raceGap * .13) : Math.min(10.5, -raceGap * chaseGain);
       const localSlope = this.time < 5 ? slope : this.rivalSlope[i];
       let target = CRUISE_SPEED * this.car.speed - localSlope * 13
         + spread * (driver.pace + gapPace - this.rivalCorner[i] * 1.65);
@@ -266,7 +292,7 @@ export class Race {
       if (ds < -3.7 && ds > -17 && Math.abs(dl) < 2.05) target = Math.min(target, this.speed + Math.max(0, -ds - 4.8) * 1.6);
       // Follow the car in the same file until a safe passing corridor opens.
       for (let j = 0; j < this.buddies.length; j++) {
-        const gap = this.buddies[j] - s;
+        const gap = roadGap(s,this.buddies[j],this.track.length);
         if (gap <= 0 || gap >= 9 || Math.abs(lane + this.buddyOffsets[i] - this.buddyLanes[j] - this.buddyOffsets[j]) > 2.4) continue;
         target = Math.min(target, this.buddySpeeds[j] + Math.max(0, gap - 6.2) * 2);
       }
@@ -287,27 +313,33 @@ export class Race {
     for (let n = 0; n < order.length; n++) {
       const i = order[n], before = this.buddies[i], lane = this.buddyLanes[i] + this.buddyOffsets[i];
       this.rivalPreviousS[i] = before;
-      for (let j = 0; j < n; j++) {
+      for (let j = 0; j < order.length; j++) {
         const front = order[j];
+        if (i === front) continue;
         if (Math.abs(lane - this.buddyLanes[front] - this.buddyOffsets[front]) >= 2.45) continue;
-        const maxAdvance = Math.max(0, this.buddies[front] - 4.8 - before);
+        const gap = roadGap(before,this.buddies[front],this.track.length);
+        if (gap < 0 || (gap === 0 && j >= n) || gap > 12) continue;
+        const maxAdvance = Math.max(0, gap - 4.8);
         this.buddySpeeds[i] = Math.min(this.buddySpeeds[i], maxAdvance / Math.max(.001, dt));
       }
       this.buddies[i] += this.buddySpeeds[i] * dt;
-      let index = this.rivalPad[i], pad = this.track.pads[index];
-      while (pad && pad.s <= this.buddies[i]) {
-        const lane = this.buddyLanes[i] + this.buddyOffsets[i];
-        if (pad.s > before && Math.abs(pad.lane - lane) < 3.4) {
+      // The pad cursor follows each driver's race distance independently. A
+      // leader can already be using the next lap's pads as the player approaches the line.
+      const pads = this.track.pads;
+      while (pads.length) {
+        const ordinal = this.rivalPad[i], pad = pads[ordinal % pads.length];
+        const padDistance = Math.floor(ordinal / pads.length)*this.track.length + pad.s;
+        if (padDistance > this.buddies[i]) break;
+        if (padDistance > before && Math.abs(pad.lane - lane) < 3.4) {
           this.buddyBoostTime[i] = Math.max(1.8, this.buddyBoostTime[i]);
         }
-        pad = this.track.pads[++index];
+        this.rivalPad[i]++;
       }
-      this.rivalPad[i] = index;
     }
   }
   resolveCarContacts(dt,limit,previousS,previousLateral){
     for(let i=0;i<this.buddies.length;i++){
-      const ds=this.buddies[i]-this.s,lane=this.buddyLanes[i]+this.buddyOffsets[i],dl=this.lateral-lane;
+      const ds=roadGap(this.s,this.buddies[i],this.track.length),lane=this.buddyLanes[i]+this.buddyOffsets[i],dl=this.lateral-lane;
       if(this.contacts.has(i)){
         const clear=Math.abs(ds)>5.8||Math.abs(dl)>3.55;
         this.clearTimes[i]=clear?this.clearTimes[i]+dt:0;
@@ -321,7 +353,7 @@ export class Race {
       const previousDl=previousLateral-this.buddyLanes[i]-this.previousBuddyOffsets[i];
       if(Math.abs(previousDl)<2.1||Math.abs(previousDl)-Math.abs(dl)<dt*.2)continue;
       const crossing=(Math.abs(previousDl)-2.1)/(Math.abs(previousDl)-Math.abs(dl));
-      const previousDs=this.rivalPreviousS[i]-previousS;
+      const previousDs=roadGap(previousS,this.rivalPreviousS[i],this.track.length);
       if(Math.abs(previousDs+(ds-previousDs)*crossing)>3.1)continue;
       this.contacts.add(i);
       this.clearTimes[i]=0;
@@ -336,7 +368,7 @@ export class Race {
       this.bumpTime=.5;
       this.bumpSide=side;
       this.impacts++;
-      this.lastSide=this.lastImpact={id:this.impacts,source:'side',s:(this.s+this.buddies[i])/2,lateral:(this.lateral+lane)/2};
+      this.lastSide=this.lastImpact={id:this.impacts,source:'side',s:this.s+ds/2,lateral:(this.lateral+lane)/2};
       this.events.push('bump');
     }
   }
@@ -346,11 +378,11 @@ export class Race {
     this.rank=1;
     for(let i=0;i<this.buddies.length;i++){
       const lane=this.buddyLanes[i]+this.buddyOffsets[i],dl=this.lateral-lane;
-      const ds=this.buddies[i]-this.s,previousDs=this.rivalPreviousS[i]-previousS;
+      const ds=roadGap(this.s,this.buddies[i],this.track.length),previousDs=roadGap(previousS,this.rivalPreviousS[i],this.track.length);
       if(this.jump<.4&&Math.abs(ds)<4.5&&Math.abs(dl)<2.12){
         if(Math.abs(previousDs)>=4.35){
-          if(previousDs>0){this.s=Math.max(previousS,this.buddies[i]-4.5);this.speed=Math.min(this.speed,this.buddySpeeds[i]);}
-          else{this.buddies[i]=this.s-4.5;this.buddySpeeds[i]=Math.min(this.buddySpeeds[i],this.speed);}
+          if(previousDs>0){this.s=Math.max(previousS,this.s+ds-4.5);this.speed=Math.min(this.speed,this.buddySpeeds[i]);}
+          else{this.buddies[i]-=ds+4.5;this.buddySpeeds[i]=Math.min(this.buddySpeeds[i],this.speed);}
         }else{
           const previousDl=previousLateral-this.buddyLanes[i]-this.previousBuddyOffsets[i];
           const side=Math.sign(previousDl)||Math.sign(dl)||1;
@@ -366,7 +398,9 @@ export class Race {
     }
     for(let i=0;i<this.buddies.length;i++)if(this.buddies[i]>this.s)this.rank++;
   }
-  get progress(){return this.s/this.track.length;}
-  get stars(){return this.collected.size+this.bonusStars;}
+  get lap(){return Math.min(this.laps,Math.floor(this.s/this.track.length)+1);}
+  get lapDistance(){return this.s-(this.lap-1)*this.track.length;}
+  get progress(){return this.s/this.totalDistance;}
+  get stars(){return this.bankedStars+this.collected.size+this.bonusStars;}
 }
 export function frameBudget(samples,quality){const avg=samples.reduce((a,b)=>a+b,0)/Math.max(1,samples.length);return avg>23?Math.max(.65,quality-.1):avg<17?Math.min(1.5,quality+.05):quality;}

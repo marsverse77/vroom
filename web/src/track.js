@@ -5,6 +5,7 @@ import { makeLaunches, rampHeight } from './launches.js';
 import { routeFor } from './routes.js';
 import { routePassages, routeRelief } from './passages.js';
 import { MOMENTS } from './moments.js';
+import { planRoadGames } from './road-games.js';
 import { placeObstacles } from './obstacle-layout.js';
 export const mod=(x,n)=>(x%n+n)%n;
 function planControlPoints(theme) {
@@ -77,7 +78,8 @@ export function createTrack(theme, obstacleSeed = 0) {
     return passages.find(p=>p.start<=position && position<p.end)?.name || zone(position).name;
   };
   const obstacles = placeObstacles(theme, length, jumps, pads, stars, obstacleSeed);
-  const guests=['station','moon','galaxy'].includes(theme.id)?[.16,.4,.73].map((u,index)=>({s:length*u,lane:index%2?3:-3,index})):[];
-  return {theme,curve,length,frames,landReach,sample,pads,jumps,stars,zones,gaps,climbs,takeoffBetween,rampAt,rampLiftAt,moments,passages,obstacles,obstacleSeed,guests,zone,locationName,isGap};
+  const roadGames=planRoadGames(theme,length,jumps,obstacles);
+  const guests=['station','moon','galaxy'].includes(theme.assetFamily||theme.id)?[.16,.4,.73].map((u,index)=>({s:length*u,lane:index%2?3:-3,index})):[];
+  return {theme,curve,length,frames,landReach,sample,pads,jumps,stars,zones,gaps,climbs,takeoffBetween,rampAt,rampLiftAt,moments,passages,obstacles,obstacleSeed,roadGames,guests,zone,locationName,isGap};
 }
 export function crossed(from,to,target,length){return Math.floor((to-target)/length)>Math.floor((from-target)/length);}

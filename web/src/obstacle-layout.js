@@ -1,7 +1,9 @@
 import { flightDuration } from './jump-physics.js';
 
 // Each list cycles through cargo and loose objects that belong to this circuit.
+import { TOUR_EXPANSION } from './tour-expansion.js';
 export const ROAD_PROPS = {
+  ...Object.fromEntries(TOUR_EXPANSION.map(course=>[course.id,course.cargo])),
   meadow: ['hayBale', 'appleCrate', 'windmillSign'],
   canyon: ['sandstone', 'surveySign', 'supplyCrate'],
   station: ['powerCell', 'satelliteDish', 'supplyCrate'],

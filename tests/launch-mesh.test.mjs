@@ -16,7 +16,11 @@ test('the actual ramp mesh meets the driving surface and does not fill the jump 
   for (const theme of TRACKS) {
     const track = createTrack(theme);
     for (const ramp of track.jumps) {
-      const {deck,trim} = launchMesh(track,ramp);
+      const {deck,trim,banks} = launchMesh(track,ramp);
+      assert.ok(banks.attributes.uv.count===banks.attributes.position.count);
+      const uvs=banks.attributes.uv.array;
+      assert.ok(Math.max(...uvs)-Math.min(...uvs)>1);
+      banks.dispose();
       const top = new Mesh(deck,material);
       for (const t of [.08,.35,.72,.98,1.2]) {
         const s = ramp.start+(ramp.s-ramp.start)*t;
@@ -54,7 +58,7 @@ test('arches, canopies and named passages clear the car across the jump and land
       for(const moment of track.moments.filter(m=>m.s>=ramp.start-70 && m.s<end+40)){
         const frame=track.sample(moment.s);
         const drop=theme.water?Math.max(2,frame.p.y):0;
-        const mesh=new Mesh(momentGeometry(moment.kind,theme.width,drop),material);
+        const mesh=new Mesh(momentGeometry(moment.kind,theme.width,drop,track.zone(moment.s).terrain),material);
         mesh.position.copy(frame.p);
         mesh.rotation.y=frame.angle;
         mesh.scale.set(moment.clearanceWidth,moment.clearanceScale,1);

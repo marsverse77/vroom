@@ -1,4 +1,5 @@
 import {chromium} from 'playwright';
+import {TRACKS} from '../web/src/content.js';
 import {mkdir,writeFile} from 'node:fs/promises';
 import assert from 'node:assert/strict';
 const dir='test-results/lighting';await mkdir(dir,{recursive:true});
@@ -13,12 +14,12 @@ await page.evaluate(async()=>{
  world.setQuality('high');
  await world.setAO(true);
 });
-for(let i=0;i<20;i++){
+for(let i=0;i<TRACKS.length;i++){
  await page.evaluate(i=>{const q=window.vroomQA;q.select(0,i);return q.start();},i);await page.waitForTimeout(650);
  await page.evaluate(()=>{const q=window.vroomQA;q.warp(180);q.ready();});await page.waitForTimeout(250);
  const d=await page.evaluate(()=>{const w=window.vroomQA.get().world;return {...window.vroomDiagnostics(),cloud:w.atmosphere.clouds.instanceMatrix.array.slice(0,16)}});
  assert.equal(d.graphics.msaa,4);assert.ok(d.graphics.bloom);assert.ok(d.graphics.ssao);assert.ok(d.graphics.chunks<=8);
- if([1,2,3,5,12,17,19].includes(i))await page.screenshot({path:`${dir}/${d.track}.png`});
+ if(['canyon','station','city','beach','ice','crystal','galaxy','aurora','pyramid','kelp','geysermoon','paper'].includes(TRACKS[i].id))await page.screenshot({path:`${dir}/${d.track}.png`});
  await page.waitForTimeout(150);assert.notDeepEqual(await page.evaluate(()=>window.vroomQA.get().world.atmosphere.clouds.instanceMatrix.array.slice(0,16)),d.cloud);
  report.worlds.push({track:d.track,lighting:d.graphics.lighting,...d.graphics});
 }
@@ -37,4 +38,4 @@ await page.getByRole('button',{name:'Pause race',exact:true}).click();await page
 for(const [preset,ao] of [['eco',false],['auto',false],['auto',true],['high',true]]){await page.evaluate(async([preset,ao])=>{const q=window.vroomQA,w=q.get().world;w.setQuality(preset);await w.setAO(ao);q.resetSamples();},[preset,ao]);await page.waitForTimeout(6000);const samples=await page.evaluate(()=>window.vroomQA.samples()),times=samples.map(x=>x.frameMs).sort((a,b)=>a-b);report.profiles.push({preset,ao,samples:times.length,meanFrameMs:times.reduce((a,b)=>a+b,0)/times.length,p95:times[Math.floor(times.length*.95)],maxDrawCalls:Math.max(...samples.map(x=>x.drawCalls)),maxTriangles:Math.max(...samples.map(x=>x.triangles)),last:samples.at(-1)});}
 // Gentle mode still rewards the jump, without camera flash/freeze or photo DoF.
 await page.evaluate(()=>{const q=window.vroomQA;q.get().save.settings.reduced=true;return q.start();});await page.waitForTimeout(500);await page.evaluate(()=>{const q=window.vroomQA,r=q.get().race;q.ready();q.warp(r.track.jumps[0].s-4);q.set({speed:31});});await page.locator('.jump-reward.show').waitFor();assert.equal(await page.locator('.photo-moment').count(),0);assert.equal(await page.evaluate(()=>window.vroomDiagnostics().graphics.dof),false);
-report.errors=errors;await writeFile(`${dir}/report.json`,JSON.stringify(report,null,2));await browser.close();assert.deepEqual(errors,[]);console.log('20 lighting worlds, moving sky, MSAA + SSAO + bloom, pause focus, jump photos, gentle mode and effects profiles passed.');
+report.errors=errors;await writeFile(`${dir}/report.json`,JSON.stringify(report,null,2));await browser.close();assert.deepEqual(errors,[]);console.log(TRACKS.length+' lighting worlds, moving sky, MSAA + SSAO + bloom, pause focus, jump photos, gentle mode and effects profiles passed.');

@@ -26,8 +26,8 @@ async function tap(page,locator) {
 }
 
 const runs = [
-  {width:640,height:360,track:19,id:'galaxy'},
-  {width:390,height:844,track:19,id:'galaxy'},
+  {width:640,height:360,track:49,id:'paper'},
+  {width:390,height:844,track:49,id:'paper'},
   {width:320,height:568,track:1,id:'canyon'},
   {width:960,height:540,track:0,id:'meadow'},
 ];
@@ -35,8 +35,9 @@ const out = new URL('../test-results/start-flow/',import.meta.url);
 await mkdir(out,{recursive:true});
 const browser=await chromium.launch({
   headless:true,
-  args:['--use-gl=angle','--use-angle=metal','--enable-webgl','--ignore-gpu-blocklist'],
-  ...(process.platform==='darwin'?{executablePath:'/Applications/Google Chrome.app/Contents/MacOS/Google Chrome'}:{}),
+  ...(process.platform==='darwin'?{channel:'chrome',
+    args:['--use-gl=angle','--use-angle=metal','--enable-webgl','--ignore-gpu-blocklist']
+  }:{}),
 });
 const report=[],errors=[];
 try {
@@ -51,15 +52,16 @@ try {
     await tap(page,page.getByRole('button',{name:'Ocean blue',exact:true}));
     await tap(page,page.locator('.garage-footer [data-action="tracks"]'));
 
+    assert.equal(await page.locator('.track-card').count(),50);
     const start=page.locator('[data-action="race"]');
     await touchPoint(start);
     const list=page.locator('.track-browser');
     // Scroll only the map list. The race button must already be reachable.
-    if(track===19) await list.evaluate(el=>el.scrollTop=el.scrollHeight);
+    if(track===49) await list.evaluate(el=>el.scrollTop=el.scrollHeight);
     await touchPoint(start);
     const scrollBefore=await list.evaluate(el=>el.scrollTop);
-    if(track===19) assert.ok(scrollBefore>0,'Last map should exercise a scrolled list');
-    const selection=track===19?[19,18,19]:[track];
+    if(track===49) assert.ok(scrollBefore>0,'Last map should exercise a scrolled list');
+    const selection=track===49?[49,48,49]:[track];
     for(const index of selection) {
       const card=page.locator(`[data-action="track"][data-index="${index}"]`);
       await tap(page,card);
@@ -76,6 +78,7 @@ try {
     const race=await page.evaluate(()=>window.vroomDiagnostics());
     assert.equal(race.track,id);
     assert.equal(race.car,'pip');
+    assert.equal(await page.locator('#lap').innerText(),'LAP 1 / 3');
     await page.waitForFunction(()=>{const d=window.vroomDiagnostics();return d.screen==='race' && !d.paused && d.countdown<=0 && d.race.s>15 && d.race.speed>0;});
     await touchPoint(page.getByRole('button',{name:'Pause race',exact:true}));
     report.push({width,height,track:id,scrollBefore,startVisible:true,countdown:true,drove:true});
@@ -85,7 +88,7 @@ try {
   const page=await browser.newPage({viewport:{width:844,height:390},hasTouch:true,isMobile:true});
   page.on('pageerror',error=>errors.push(error.message));
   await page.goto(process.env.VROOM_URL || 'http://127.0.0.1:5173/');
-  const worlds=page.getByRole('button',{name:'20 ADVENTURES',exact:true});
+  const worlds=page.getByRole('button',{name:'50 ADVENTURES',exact:true});
   await tap(page,worlds);
   await page.keyboard.press('Escape');
   await tap(page,worlds);
@@ -93,8 +96,8 @@ try {
   const list=page.locator('.track-browser');
   const offset=await list.evaluate(el=>{el.scrollTop=el.scrollHeight;return el.scrollTop;});
   assert.ok(offset>0);
-  const galaxy=page.locator('[data-action="track"][data-index="19"]');
-  await tap(page,galaxy);
+  const paper=page.locator('[data-action="track"][data-index="49"]');
+  await tap(page,paper);
   let finishLoad;
   const gate=new Promise(resolve=>{finishLoad=resolve;});
   await page.route('**/cars/rivals.glb',async route=>{await gate;await route.continue();});
@@ -105,15 +108,15 @@ try {
     await tap(page,page.locator('.loading [data-action="tracks"]'));
     await touchPoint(start);
     assert.equal(await list.evaluate(el=>el.scrollTop),offset,'Canceling the load moved the map list');
-    assert.equal(await galaxy.getAttribute('aria-pressed'),'true');
-    await touchPoint(galaxy);
-    await tap(page,page.locator('[data-action="track"][data-index="18"]'));
+    assert.equal(await paper.getAttribute('aria-pressed'),'true');
+    await touchPoint(paper);
+    await tap(page,page.locator('[data-action="track"][data-index="48"]'));
     await tap(page,start);
     await page.waitForFunction(()=>window.vroomDiagnostics().screen==='loading');
   }finally {finishLoad();}
-  await page.waitForFunction(()=>{const d=window.vroomDiagnostics();return d.screen==='race' && d.track==='reef' && d.race.s>15;});
+  await page.waitForFunction(()=>{const d=window.vroomDiagnostics();return d.screen==='race' && d.track==='geysermoon' && d.race.s>15;});
   await page.close();
-  report.push({directMapEntry:true,backToHome:true,canceledOn:'galaxy',restoredScroll:offset,restartedOn:'reef'});
+  report.push({directMapEntry:true,backToHome:true,canceledOn:'paper',restoredScroll:offset,restartedOn:'geysermoon'});
   assert.deepEqual(errors,[]);
   await writeFile(new URL('report.json',out),JSON.stringify(report,null,2));
   console.log('Home-to-driving touch flows passed.',JSON.stringify(report));

@@ -27,7 +27,7 @@ export function raceFinish({race, runners, trackName, carName, best, timeText, r
  const stats=[['time',timeText(race.time),'Time'],['star',race.stars,'Stars'],['jump',race.jumps,'Jumps']];
  return `<section class="finish-stage ${reduced?'still':''}"><div class="confetti ${reduced?'still':''}" aria-hidden="true">
   ${Array.from({length:reduced?0:28},(_,i)=>`<i style="--x:${i*31%100}%;--delay:${-(i%8)*.37}s;--color:${['#ffdb49','#ff6e54','#55e8ed','#b4ee57'][i%4]};--r:${i*27}deg"></i>`).join('')}</div>
-  <header class="finish-title"><span>${trackName}</span><h1>${race.rank===1?'VICTORY!':'FINISH!'}</h1></header>
+  <header class="finish-title"><span>${trackName} · ${race.laps} laps</span><h1>${race.rank===1?'VICTORY!':'FINISH!'}</h1></header>
   <div class="finish-place" aria-label="${carName} placed ${place} of ${runners}"><strong>${place}</strong><small>${carName}</small></div>
   <div class="finish-dock"><div class="finish-stats">${stats.map(([icon,value,label])=>`<span>${tourIcon(icon)}<b>${value}</b><small>${label}</small></span>`).join('')}${best?'<strong class="finish-record">Best time!</strong>':''}</div>
   <div class="finish-actions">

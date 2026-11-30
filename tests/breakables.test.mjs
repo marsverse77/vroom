@@ -75,6 +75,11 @@ test('mixed props stream in the right shape and stay gone after a chunk reload',
     world.hideBrokenProps(new Set([1]));
     tires.mesh.getMatrixAt(0,matrix);assert.ok(Math.abs(matrix.determinant()-1)<1e-4);
     buoy.mesh.getMatrixAt(0,matrix);assert.equal(matrix.determinant(),0);
+    // Keep this same chunk across the stripe. The old buoy must return even
+    // when the new lap has exactly the same number of broken props.
+    world.hideBrokenProps(new Set([0]),2);
+    buoy.mesh.getMatrixAt(0,matrix);assert.ok(Math.abs(matrix.determinant()-1)<1e-5);
+    tires.mesh.getMatrixAt(0,matrix);assert.equal(matrix.determinant(),0);
     tires.mesh.dispose();buoy.mesh.dispose();
   }
   for(const {intact,fragments} of world.breakables.values()){

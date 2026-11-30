@@ -1,4 +1,6 @@
 import * as T from 'three';
+import { TOUR_BY_ID, TOUR_EXPANSION } from './tour-expansion.js';
+import { tourModelGeometry } from './tour-models.js';
 import { builder } from './models.js';
 import { dinosaur,erodedColumn,tiledRoof } from './scenic-mesh.js';
 
@@ -25,11 +27,23 @@ export const WORLD_STYLE={
  galaxy:{top:'#100c37',horizon:'#78449a',distant:'#393266',landmark:'planet',floor:'#292445'}
 };
 
+for (const course of TOUR_EXPANSION) {
+ const family=WORLD_STYLE[course.assetFamily];
+ WORLD_STYLE[course.id]={top:course.sky,floor:course.ground,horizon:family.horizon,distant:family.distant,water:course.water?(family.water??'#53b6bb'):undefined,landmark:course.model};
+}
+
 // Stable world-space UVs let the hand-painted material wrap large models without
 // stretching, independently of the mesh resolution used for the silhouette.
 export function projectUV(g,size=8){const p=g.attributes.position,n=g.attributes.normal,uv=new Float32Array(p.count*2);for(let i=0;i<p.count;i++){const nx=Math.abs(n.getX(i)),ny=Math.abs(n.getY(i)),nz=Math.abs(n.getZ(i));uv[i*2]=(nx>ny&&nx>nz?p.getZ(i):p.getX(i))/size;uv[i*2+1]=(ny>nx&&ny>nz?p.getZ(i):p.getY(i))/size;}g.setAttribute('uv',new T.BufferAttribute(uv,2));return g;}
 
 export function landmarkGeometry(id){
+ if(TOUR_BY_ID[id]){
+   const model=tourModelGeometry(TOUR_BY_ID[id].model,true);
+   model.computeBoundingBox();
+   const size=model.boundingBox.getSize(new T.Vector3());
+   const scale=Math.min(28/Math.max(1,size.y),31/Math.max(size.x,size.z,1));
+   return model.scale(scale,scale,scale);
+ }
  const b=builder(),box=(c,x,y,z,w,h,d)=>b.add(new T.BoxGeometry(w,h,d),c,x,y,z),cone=(c,x,y,z,r,h,n=10)=>b.cyl(c,x,y,z,0,r,h,0,0,n);
  const window=(x,y,z,w=2,h=3,c='#87dce5')=>{box('#fff1cc',x,y,z,w+.5,h+.5,.3);box(c,x,y,z+.2,w,h,.2);box('#3c767f',x,y,z+.35,.12,h,.15);};
  const house=(x,z,w,h,c,roof='#e67c4a')=>{box(c,x,h/2,z,w,h,w*.75);b.add(new T.CylinderGeometry(0,w*.77,h*.45,4),'#f59456',x,h+h*.2,z,1,1,.8,0,Math.PI/4);for(let y=2;y<h;y+=3.4)for(let dx=-w*.28;dx<w*.4;dx+=w*.5)window(x+dx,y,z+w*.375+.1,w*.23,2);box('#b9805d',x,.4,z+w*.48,w+1,.8,2);};
