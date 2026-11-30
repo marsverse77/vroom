@@ -60,11 +60,25 @@ public class OfflineRaceTest {
     private float[] visiblePoint(String selector, double across, double down) throws Exception {
         // Read the visible CSS position, then send a native screen tap. A DOM click()
         // or automatic scroll would also activate an offscreen button.
-        String point = js("(()=>{const b=document.querySelector(" + JSONObject.quote(selector)
-            + ");if(!b)return null;const r=b.getBoundingClientRect(),x=r.x+r.width*"+across+",y=r.y+r.height*"+down+";"
-            + "if(r.width<=0||r.height<=0||r.left<0||r.top<0||r.right>innerWidth+1||r.bottom>innerHeight+1"
-            + "||!b.contains(document.elementFromPoint(x,y)))return null;return [x/innerWidth,y/innerHeight]})()");
-        assertNotEquals("Control must be visible and tappable: " + selector, "null", point);
+        String probe = "(()=>{const b=document.querySelector(" + JSONObject.quote(selector)
+            + ");if(!b)return {problem:'missing',screen:document.body.innerText.slice(0,440)};"
+            + "const r=b.getBoundingClientRect(),x=r.x+r.width*"+across+",y=r.y+r.height*"+down+";"
+            + "const hit=document.elementFromPoint(x,y);"
+            + "if(r.width<=0||r.height<=0||r.left < -1||r.top < -1||r.right>innerWidth+1||r.bottom>innerHeight+1"
+            + "||!b.contains(hit))return {rect:r.toJSON(),viewport:[innerWidth,innerHeight],hit:hit?.outerHTML.slice(0,200)};"
+            + "return [x/innerWidth,y/innerHeight]})()";
+        // A resize can update CSS dimensions before Android has submitted the
+        // matching compositor frame. Require the same reachable point twice.
+        String previous = "", point = "";
+        long deadline = SystemClock.uptimeMillis() + 15000;
+        while (SystemClock.uptimeMillis() < deadline) {
+            point = js(probe);
+            if (point.startsWith("[") && point.equals(previous)) break;
+            previous = point;
+            SystemClock.sleep(100);
+        }
+        assertTrue("Control must settle visibly under the finger: " + selector + " " + point,
+                   point.startsWith("[") && point.equals(previous));
         JSONArray position = new JSONArray(point);
         float[] screenPoint = new float[2];
         double x = position.getDouble(0), y = position.getDouble(1);
