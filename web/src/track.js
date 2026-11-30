@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { terrainEnvelope } from './terrain.js';
 import { planClimbs } from './climb-markers.js';
 import { makeLaunches, rampHeight } from './launches.js';
 import { routeFor } from './routes.js';
@@ -37,6 +38,7 @@ export function createTrack(theme, obstacleSeed = 0) {
     const f=mod(s,length)/length*count,i=Math.floor(f),a=frames[i],b=frames[(i+1)%count],mix=f-i;
     out.p.copy(a.p).lerp(b.p,mix);out.t.copy(a.t).lerp(b.t,mix).normalize();out.right.set(out.t.z,0,-out.t.x).normalize();out.angle=Math.atan2(out.t.x,out.t.z);return out;
   }
+  const landReach=terrainEnvelope(frames,length,theme.width);
   const jumps=makeLaunches(theme,route.jumps,length,sample);
   const gaps=jumps.map(ramp=>({start:ramp.s,end:ramp.gapEnd}));
   // Keep boost paint and pickups on the ordinary deck, clear of warning chevrons and the gap.
@@ -76,6 +78,6 @@ export function createTrack(theme, obstacleSeed = 0) {
   };
   const obstacles = placeObstacles(theme, length, jumps, pads, stars, obstacleSeed);
   const guests=['station','moon','galaxy'].includes(theme.id)?[.16,.4,.73].map((u,index)=>({s:length*u,lane:index%2?3:-3,index})):[];
-  return {theme,curve,length,frames,sample,pads,jumps,stars,zones,gaps,climbs,takeoffBetween,rampAt,rampLiftAt,moments,passages,obstacles,obstacleSeed,guests,zone,locationName,isGap};
+  return {theme,curve,length,frames,landReach,sample,pads,jumps,stars,zones,gaps,climbs,takeoffBetween,rampAt,rampLiftAt,moments,passages,obstacles,obstacleSeed,guests,zone,locationName,isGap};
 }
 export function crossed(from,to,target,length){return Math.floor((to-target)/length)>Math.floor((from-target)/length);}
