@@ -70,15 +70,16 @@ public class OfflineRaceTest {
         // A resize can update CSS dimensions before Android has submitted the
         // matching compositor frame. Require the same reachable point twice.
         String previous = "", point = "";
+        boolean settled = false;
         long deadline = SystemClock.uptimeMillis() + 15000;
         while (SystemClock.uptimeMillis() < deadline) {
             point = js(probe);
-            if (point.startsWith("[") && point.equals(previous)) break;
+            if (point.startsWith("[") && point.equals(previous)) { settled = true; break; }
             previous = point;
             SystemClock.sleep(100);
         }
         assertTrue("Control must settle visibly under the finger: " + selector + " " + point,
-                   point.startsWith("[") && point.equals(previous));
+                   settled);
         JSONArray position = new JSONArray(point);
         float[] screenPoint = new float[2];
         double x = position.getDouble(0), y = position.getDouble(1);
