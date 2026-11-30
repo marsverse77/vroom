@@ -1,3 +1,5 @@
+import { flightDuration } from './jump-physics.js';
+
 // Each list cycles through cargo and loose objects that belong to this circuit.
 export const ROAD_PROPS = {
   meadow: ['hayBale', 'appleCrate', 'windmillSign'],
@@ -31,9 +33,9 @@ export function placeObstacles(theme, length, jumps, pads, stars, seed = 0) {
     return state / 4294967296;
   };
   // Protect the takeoff and the full landing run, including low gravity.
-  const jumpWindows = jumps.map(({s, power}) => {
-    const flight = 2 * power * theme.gravity ** .25 / (18 * theme.gravity);
-    return [s - 30, s + flight * 66 + 18];
+  const jumpWindows = jumps.map(ramp => {
+    const flight = flightDuration(ramp, theme.gravity);
+    return [Math.min(ramp.start - 4, ramp.s - 30), ramp.s + flight * 66 + 18];
   });
   function place(s, lane) {
     if (s > length - 50 || jumpWindows.some(([a, b]) => s >= a && s <= b)) return;

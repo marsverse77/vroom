@@ -79,9 +79,6 @@ export function sailboat(b,lod=false){
  if(!lod)for(const z of [-2,0,2])for(const s of [-1,1])b.add(new T.TorusGeometry(.18,.055,5,10),'#efc785',s*1.66,1.2,z,1,1,1,0,Math.PI/2);
 }
 
-export function launchRamp(width){
- const p=[],uv=[],idx=[],n=10;for(let j=0;j<=n;j++){const t=j/n;for(const s of [-1,1]){p.push(s*width/2,Math.pow(t,1.65)*.35,-7+t*7);uv.push(s<0?0:1,t);if(j<n&&s<0){const a=j*2;idx.push(a,a+2,a+1,a+1,a+2,a+3);}}}const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(p,3));g.setAttribute('uv',new T.Float32BufferAttribute(uv,2));g.setIndex(idx);g.computeVertexNormals();return g;
-}
 export function rewardStar(){const shape=new T.Shape();for(let i=0;i<10;i++){const a=i*Math.PI/5,r=i%2?.31:.69,x=Math.sin(a)*r,y=Math.cos(a)*r;i?shape.lineTo(x,y):shape.moveTo(x,y);}shape.closePath();const g=new T.ExtrudeGeometry(shape,{depth:.15,bevelEnabled:true,bevelSize:.045,bevelThickness:.04,bevelSegments:2,steps:1});g.translate(0,0,-.075);return g;}
 
 export function dinosaur(b,lod=false){

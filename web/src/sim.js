@@ -1,4 +1,5 @@
 import { crossed } from './track.js';
+import { launchVelocity, flightDuration } from './jump-physics.js';
 export const RACER_COUNT = 8;
 const startDistances = [2, 4, 11, 13, 20, 22, 31];
 const startLanes = [-3.9, 3.9, -3.4, 3.4, -4.15, 4.15, -3.2];
@@ -17,7 +18,7 @@ export const CRUISE_SPEED = 38;
 export const BOOST_SPEED = 62;
 
 export class Race {
-  constructor(track,car){this.track=track;this.car=car;this.slopeFrame=track.sample(0);this.s=0;this.lateral=0;this.lateralSpeed=0;this.heading=0;this.speed=0;this.time=0;this.charge=100;this.boosting=false;this.boostLocked=false;this.padTime=0;this.jump=0;this.jumpVelocity=0;this.collected=new Set();this.finished=false;this.resets=0;this.padHits=0;this.jumps=0;this.events=[];this.buddies=[...startDistances];this.buddyLanes=[...startLanes];
+  constructor(track,car){this.track=track;this.car=car;this.slopeFrame=track.sample(0);this.s=0;this.lateral=0;this.lateralSpeed=0;this.heading=0;this.speed=0;this.time=0;this.charge=100;this.boosting=false;this.boostLocked=false;this.padTime=0;this.jump=0;this.jumpVelocity=0;this.launchRamp=null;this.airTime=0;this.collected=new Set();this.finished=false;this.resets=0;this.padHits=0;this.jumps=0;this.events=[];this.buddies=[...startDistances];this.buddyLanes=[...startLanes];
     this.buddySpeeds=new Float32Array(RACER_COUNT-1);
     this.buddyOffsets=new Float32Array(RACER_COUNT-1);
     this.buddyImpulses=new Float32Array(RACER_COUNT-1);
@@ -69,9 +70,7 @@ export class Race {
     }
     const prev=this.s;this.s+=this.speed*dt;
     for(const p of this.track.pads)if(crossed(prev,this.s,p.s,this.track.length)&&Math.abs(this.lateral-p.lane)<3.4){this.padTime=1.8;this.charge=Math.min(100,this.charge+26);this.padHits++;this.events.push('pad');}
-    for(const p of this.track.jumps)if(crossed(prev,this.s,p.s,this.track.length)&&this.jump<=.01){this.jumpVelocity=(p.power||9)*this.track.theme.gravity**.25;this.jumpDuration=2*this.jumpVelocity/(18*this.track.theme.gravity);this.airTime=0;this.canSpin=p.spin;this.spinStarted=false;this.spinning=false;this.jumpRewarded=false;this.jumps++;this.events.push('jump');}
-    if(this.jump>0){this.airTime+=dt;if(input.spin&&this.canSpin&&!this.spinStarted&&this.airTime<this.jumpDuration*.35){this.spinStarted=true;this.spinning=true;this.spinStart=this.airTime;this.events.push('spin');}}
-    if(this.jump>0||this.jumpVelocity>0){const previousV=this.jumpVelocity;this.jumpVelocity-=18*this.track.theme.gravity*dt;this.jump=Math.max(0,this.jump+this.jumpVelocity*dt);if(!this.jumpRewarded&&previousV>0&&this.jumpVelocity<=0){this.jumpRewarded=true;this.bonusStars+=3;this.jumpAwards++;this.events.push('jump-reward');}if(this.jump===0){this.jumpVelocity=0;if(this.spinning){this.bonusStars+=2;this.events.push('spin-reward');this.spinning=false;}}}
+    this.advanceJump(prev, dt, input.spin);
     this.track.stars.forEach((p,i)=>{if(!this.collected.has(i)&&crossed(prev,this.s,p.s,this.track.length)&&Math.abs(this.lateral-p.lane)<2.5){this.collected.add(i);this.lastStarIndex=i;this.charge=Math.min(100,this.charge+5);this.events.push('star');}});
     // Sweep the car nose through each prop so boost and 30 Hz frames cannot skip a hit.
     if(this.jump < .8) for(const obstacle of this.track.obstacles){
@@ -104,6 +103,56 @@ export class Race {
       this.s = this.track.length;
       this.finished = true;
       this.events.push('finish');
+    }
+  }
+  advanceJump(previousDistance, dt, wantsSpin) {
+    const gravity = this.track.theme.gravity;
+    if (this.jump === 0) {
+      const ramp = this.track.takeoffBetween(previousDistance, this.s, this.lateral);
+      if (!ramp) return;
+      this.launchRamp = ramp;
+      this.jump = ramp.rise;
+      this.jumpVelocity = launchVelocity(ramp, gravity);
+      this.jumpDuration = flightDuration(ramp, gravity);
+      this.airTime = 0;
+      this.canSpin = ramp.spin;
+      this.spinStarted = false;
+      this.spinning = false;
+      this.jumpRewarded = false;
+      this.jumps++;
+      this.events.push('jump');
+      // The part of the step before crossing the lip was spent on the ramp.
+      dt *= (this.s - ramp.s) / (this.s - previousDistance);
+    }
+    this.airTime += dt;
+    if (wantsSpin && this.canSpin && !this.spinStarted && this.airTime < this.jumpDuration * .35) {
+      this.spinStarted = true;
+      this.spinning = true;
+      this.spinStart = this.airTime;
+      this.events.push('spin');
+    }
+    const previousVelocity = this.jumpVelocity;
+    this.jump = Math.max(0, this.jump + previousVelocity * dt - 9 * gravity * dt * dt);
+    this.jumpVelocity -= 18 * gravity * dt;
+    // At boost speed the apex can be past the receiving bank. Take the photo
+    // while the gap is still under the tires and the car is clear of the lip.
+    const ramp = this.launchRamp;
+    if (ramp && !this.jumpRewarded && this.s > ramp.s && this.s < ramp.gapEnd
+        && (this.s >= ramp.s + .60 * (ramp.gapEnd - ramp.s) || this.jumpVelocity <= 0)
+        && this.jump > ramp.rise + .5 && this.airTime >= .11) {
+      this.jumpRewarded = true;
+      this.bonusStars += 3;
+      this.jumpAwards++;
+      this.events.push('jump-reward');
+    }
+    if (this.jump > 0) return;
+    this.launchRamp = null;
+    this.jumpVelocity = 0;
+    this.events.push('land');
+    if (this.spinning) {
+      this.bonusStars += 2;
+      this.events.push('spin-reward');
+      this.spinning = false;
     }
   }
   clearRacingLine(i, destination) {

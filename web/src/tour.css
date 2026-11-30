@@ -94,3 +94,12 @@
 @media(orientation:portrait) and (max-width:379px) {
  .paddock .paint-bar,.paddock .sticker-picker {display:grid;grid-template-columns:repeat(4,44px);justify-content:center;gap:4px clamp(7px,5vw,18px);padding-block:3px}
 }
+
+.garage-turntable {position:absolute; inset:0; pointer-events:auto; touch-action:none; cursor:grab; user-select:none; -webkit-user-select:none; outline-offset:-5px}
+.garage-turntable.turning {cursor:grabbing}
+.garage-turntable:focus-visible {outline:3px solid #ffdf61}
+.garage-turntable span {position:absolute; right:max(3vw,env(safe-area-inset-right)); bottom:6px; pointer-events:none; border:1px solid #91daec; border-radius:20px; padding:3px 10px; background:#103457ec; color:white; font:clamp(11px,1.25vw,15px) Exo,sans-serif}
+.sound-channels {display:flex; flex-wrap:wrap; align-items:center; gap:4px 12px; border:0; margin:0; padding:0 1px 5px}
+.sound-channels label {display:inline-flex; align-items:center; gap:5px; min-height:44px; color:#17496a; font:14px Exo,sans-serif; cursor:pointer}
+.sound-channels input {width:18px; height:18px; accent-color:#057d97; margin:0}
+.sound-channels:disabled {opacity:.55}

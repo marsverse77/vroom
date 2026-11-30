@@ -8,11 +8,15 @@ The game uses Three.js only as a WebGL rendering library. Racing, contacts, jump
 
 Install the `VroomBuddies-Android` APK from the latest successful **Android game** GitHub Actions run. Android 8 or later and a current WebGL 2 capable Android System WebView are required. The APK is a development build signed with a debug key, not a Play Store release. A production signing key and store publishing are separate work.
 
-Tap GO, choose a buddy in the garage, then tap **Pick paint** and **Pick a world**. Each World Tour poster names a landmark you can drive through. Choose a map and tap **Start Race** in the bottom bar. The map list stays in place when you select a course. Your buddy accelerates automatically. Hold either grip of the steering wheel, or slide your thumb across the rim for finer control. Hold BOOST with a second finger to spend rechargeable energy. The side dial shows your speed in km/h. Drive over the glowing chevrons for an extra boost. Collect road stars to see them fly into your counter. Themed breakables scatter when you drive through them. Every jump awards three stars; a completed optional spin adds two. Gentle Camera mode removes cinematic freezes and speed flashes. Pause provides Resume, Restart, Worlds, Home and Settings. Android Back pauses an active race; pressing it from the pause screen returns home.
+Tap GO and drag your buddy sideways in the garage to see it from any angle. The arrow keys also turn the focused car. Choose a buddy, then tap **Pick paint** and **Pick a world**. Each World Tour poster names a landmark you can drive through. Choose a map and tap **Start Race** in the bottom bar. The map list stays in place when you select a course. Your buddy accelerates automatically. Hold either grip of the steering wheel, or slide your thumb across the rim for finer control. Hold BOOST with a second finger to spend rechargeable energy. The side dial shows your speed in km/h. Drive over the glowing chevrons for an extra boost. Collect road stars to see them fly into your counter. Themed breakables scatter when you drive through them. Every jump awards three stars; a completed optional spin adds two. Gentle Camera mode removes cinematic freezes and speed flashes. Pause provides Resume, Restart, Worlds, Home and Settings. Android Back pauses an active race; pressing it from the pause screen returns home.
 
 Rivals read turns, aim for boost pads and look for a clear lane to pass. You can chase them through the Banyan Tunnel, cross the tropical waterfall, crest the Red Rock Rally rollers or launch through the Wormhole Jump. At the finish, your painted buddy takes the stadium podium with its actual place, time, stars and jumps.
 
 Keyboard: arrows or A/D to steer, Space to boost, S for an offered aerial spin, Escape to pause/back.
+
+Look for the hill signs before an uphill stretch. Marked jump decks rise to a striped edge and open onto a gap with a marked landing. The jump photo fires while your buddy is airborne over the gap.
+
+Each circuit has an original racing tune and its own ambient sounds. Track landmarks, breakable objects, boost pads and jump photos have distinct cues. Settings has a master sound switch and separate controls for music, effects and track ambience. All audio is bundled for offline play.
 
 ## Develop
 
@@ -35,7 +39,7 @@ The workflow installs these build tools and publishes both APK variants. Do not 
 
 ## Verify
 
-Unit tests cover all 400 car/track combinations, closed/elevated circuits, guardrails, boosts, wrong-way recovery, jumps and gaps, spin rewards, opposing car impulses, breakable objects, and finite/bounded car meshes.
+Unit tests cover all 400 car/track combinations, all 63 physical takeoffs and the separate uphill markers, closed/elevated circuits, guardrails, boosts, wrong-way recovery, jumps and gaps, spin rewards, opposing car impulses, breakable objects, and finite/bounded car meshes.
 
 Browser automation uses an explicit QA build, separate from production:
 
@@ -48,7 +52,7 @@ VROOM_URL=http://127.0.0.1:4173/ node tests/race-flow.mjs
 node tests/presentation.mjs
 ```
 
-Install Playwright's Chromium if Chrome is not installed. The included render-review helpers currently target Chrome on macOS. Browser reports and screenshots are saved to ignored `test-results/`. QA state-changing hooks are excluded from production; the read-only `window.vroomDiagnostics()` remains available for device profiling. Android instrumentation checks the packaged offline game, WebGL startup, selection/race flow, pause/resume and native Back behavior.
+Install Playwright's Chromium if Chrome is not installed. The included render-review helpers currently target Chrome on macOS. Browser reports and screenshots are saved to ignored `test-results/`. QA state-changing hooks are excluded from production; the read-only `window.vroomDiagnostics()` remains available for device profiling. Android instrumentation checks the packaged offline game, WebGL startup, a native garage swipe, score playback, selection/race flow, pause/resume and native Back. Run `node tests/race-music.mjs` and `node tests/track-ambience.mjs` for audio rendering checks in Chromium. With the game running, `VROOM_URL=http://127.0.0.1:5173 pnpm test:garage-audio` checks touch and sound controls in both orientations.
 
 ## Design and limits
 

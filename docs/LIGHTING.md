@@ -39,7 +39,7 @@ Bloom extracts only bright HDR highlights into a quarter-width/quarter-height ta
 
 ## Jump photograph and pause
 
-At every jump apex, a 0.36-second automatic freeze accompanies an angled photo camera, a brief low-opacity shutter flash and a frame outline. The praise and three-star badge sit above the car. Portrait views move the camera farther away to retain the full car. The game resumes without requiring a tap.
+Once the car clears the takeoff lip and is over the gap, a 0.36-second automatic freeze accompanies an angled photo camera, a brief low-opacity shutter flash and a frame outline. The praise and three-star badge sit above the car. Portrait views move the camera farther away to retain the full car. The game resumes without requiring a tap.
 
 Depth-based background blur runs only during the photo moment and pause, keeps foreground/car pixels sharp, and reuses the SSAO depth when available. A paused scene renders once and holds its frame until settings or size change. Gentle Camera removes photo motion, flash, freeze and DoF while retaining the jump reward.
 
