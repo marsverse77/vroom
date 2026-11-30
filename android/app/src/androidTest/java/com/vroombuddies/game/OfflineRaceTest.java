@@ -122,7 +122,9 @@ public class OfflineRaceTest {
             tapVisible(".garage-footer [data-action=paint]");screen("paint");
             tapVisible(".garage-footer [data-action=tracks]");screen("tracks");
             waitForGameWindow(device);
-            assertTrue("Android should send Back", device.pressBack());
+            // Exercise the system key and assert the actual destination. A WebView
+            // screen change does not always emit UiDevice.pressBack's window event.
+            device.executeShellCommand("input keyevent KEYCODE_BACK");
             screen("paint");
             tapVisible(".garage-footer [data-action=tracks]");screen("tracks");
             String listOffset = js("(()=>{const l=document.querySelector('.track-browser');l.scrollTop=l.scrollHeight;return l.scrollTop})()");
@@ -140,7 +142,7 @@ public class OfflineRaceTest {
             tapVisible("[data-action=pause]");waitFor("window.vroomDiagnostics().paused",10000);String frozen=js("window.vroomDiagnostics().race.time");Thread.sleep(300);assertEquals(frozen,js("window.vroomDiagnostics().race.time"));
             tapVisible("[data-action=resume]");waitFor("!window.vroomDiagnostics().paused",10000);
             js("window.vroomNativePause()");assertEquals("true",js("window.vroomDiagnostics().paused"));
-            assertTrue("Android should send Back", device.pressBack());screen("home");
+            device.executeShellCommand("input keyevent KEYCODE_BACK");screen("home");
             assertEquals("true",js("Array.from(document.images).filter(i=>i.offsetWidth>0).every(i=>i.complete&&i.naturalWidth>0)"));
         }
     }
