@@ -76,3 +76,10 @@
   100% {opacity:0;transform:rotate(var(--ray-angle)) translateX(-165%) scaleX(1.28)}
 }
 @media (prefers-reduced-motion:reduce) {.race-wind {display:none!important}}
+
+.race-ui .route-label {display:flex; align-items:center; gap:6px; max-width:95vw}
+.road-alert {display:none; align-items:center; gap:4px; padding:3px 7px; border-radius:12px; font:clamp(11px,1.4vw,15px)/1 ExoSpeed,sans-serif; letter-spacing:0; text-transform:uppercase; color:#192d44}
+.route-label[data-alert="jump"] .road-alert {display:flex; background:#ffcf56}
+.route-label[data-alert="hill"] .road-alert {display:flex; background:#a1edbc}
+.road-alert svg {width:24px; height:15px; fill:none; stroke:currentColor; stroke-width:2; stroke-linecap:round; stroke-linejoin:round}
+.route-label[data-alert="jump"] .hill-glyph,.route-label[data-alert="hill"] .jump-glyph {display:none}

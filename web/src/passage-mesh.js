@@ -1,5 +1,7 @@
 import { BufferGeometry, Float32BufferAttribute, Vector3, Color, MeshStandardMaterial, DoubleSide } from 'three';
 
+import { appendClimbMarkers } from './climb-markers.js';
+
 const colors = new Map();
 function colorOf(hex) {
   if (!colors.has(hex)) colors.set(hex, new Color(hex));
@@ -81,8 +83,9 @@ function leaf(b,x,y,z,dx,dy,dz,width,tint) {
 }
 
 function canopy(b,w,i,palette,type) {
+  const clearance=b.track.jumps.some(r=>b.distance>=r.start-14&&b.distance<r.gapEnd+95)?3.8:0;
   for(const side of both){
-    const x=side*(w+2.6+2.1*Math.sin(i*1.61+side)**2),z=side*(2.5+3.2*Math.sin(i*1.7)),top=12.8+(i%3)*1.45,gold=type==='goldcanopy';
+    const x=side*(w+2.6+2.1*Math.sin(i*1.61+side)**2),z=side*(2.5+3.2*Math.sin(i*1.7)),top=12.8+(i%3)*1.45+clearance,gold=type==='goldcanopy';
     const branchX=side*w*(.43+.12*Math.sin(i+side)),bark=gold?'#9c623c':['#805f42','#89654a','#785c42'][(i+(side>0?1:0))%3];
     b.spar([x+side*2,-2,z],[x,7.2,z+1.2],2.65,1.35,bark,7);
     b.spar([x,7.2,z+1.2],[branchX,top,z],1.36,.68,bark,6);
@@ -119,8 +122,8 @@ function canopy(b,w,i,palette,type) {
     }
     if(type==='banyan'){
       const vineX=side*(w*.79);
-      b.spar([vineX,top-.5,z-2],[vineX+side*.7,9,z-1],.19,.13,'#51894b');
-      b.spar([vineX+side*.7,9,z-1],[vineX+side*1.5,6.3,z+.1],.13,.07,'#54924a');
+      b.spar([vineX,top-.5,z-2],[vineX+side*.7,9+clearance,z-1],.19,.13,'#51894b');
+      b.spar([vineX+side*.7,9+clearance,z-1],[vineX+side*1.5,6.3+clearance,z+.1],.13,.07,'#54924a');
     }
   }
 }
@@ -164,7 +167,11 @@ function canyon(b,w,i,kind){
       const width=.03+.19*Math.sin(Math.PI*j/6);
       left.push([x-width,.12,z]);right.push([x+width,.12,z]);
     }
-    b.ribbon(left,right,i%2?'#a76b45':'#ac714b');
+    for(let j=1;j<left.length;j++){
+      const from=b.distance+left[j-1][2],to=b.distance+left[j][2];
+      if(!b.track.jumps.some(r=>to>=r.start&&from<=r.gapEnd))
+        b.face([left[j-1],right[j-1],right[j],left[j]],i%2?'#a76b45':'#ac714b');
+    }
   }
   for(const side of both){
     const x=side*(w+1),z=side*6;
@@ -432,7 +439,7 @@ function towers(b,w,i,kind){
         b.spar([xx-side*.12,1,-9+j*3],[tip-side*.2,h-1,-4+j*3],.09,.09,'#af734e',4);
       }
     }else if(lunar){
-      const x=side*(w+10),h=3+i%3;
+      const x=side*(w+14),h=3+i%3;
       for(let k=0;k<8;k++){
         const a=k*TAU/8,n=(k+1)*TAU/8;
         const edge=(ang,r,y)=>[x+Math.cos(ang)*r,y,Math.sin(ang)*r*.66];
@@ -568,9 +575,10 @@ export function passageGeometry(track,start,end){
     }
   }
   if(['beach','jungle','ice'].includes(track.theme.id)){
-    const lip=track.jumps[1].s+15;
+    const jump=track.jumps[1],lip=(jump.s+jump.gapEnd)/2;
     if(lip>=start&&lip<end){if(!batch)batch=new PassageBatch(track);batch.at(lip);lowerRiver(batch,track.theme.width/2,track.theme.id==='ice'?'icefall':track.theme.id==='beach'?'cape':'cascade');}
   }
+  appendClimbMarkers(track,start,end,()=>batch??=new PassageBatch(track));
   return batch?.finish()??null;
 }
 

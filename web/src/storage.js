@@ -1,3 +1,3 @@
-const fallback={car:0,paint:0,track:0,records:{},settings:{sound:true,quality:'auto',ao:true,reduced:false}};
+const fallback={car:0,paint:0,track:0,records:{},settings:{sound:true,music:true,effects:true,ambience:true,quality:'auto',ao:true,reduced:false}};
 export function readSave(){try{const p=JSON.parse(localStorage.getItem('vroom-buddies-v1')||'{}');return {...fallback,...p,car:Math.max(0,Math.min(19,+p.car||0)),paint:Math.max(0,Math.min(7,+p.paint||0)),track:Math.max(0,Math.min(19,+p.track||0)),records:p.records&&typeof p.records==='object'?p.records:{},settings:{...fallback.settings,...p.settings}};}catch{return structuredClone(fallback);}}
 export function writeSave(save){try{localStorage.setItem('vroom-buddies-v1',JSON.stringify(save));return true;}catch{return false;}}

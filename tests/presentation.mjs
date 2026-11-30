@@ -5,7 +5,7 @@ const dir='test-results/lighting';await mkdir(dir,{recursive:true});
 const browser=await chromium.launch({headless:true,executablePath:'/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',args:['--use-gl=angle','--use-angle=metal','--enable-webgl','--ignore-gpu-blocklist']});
 const page=await browser.newPage({viewport:{width:1280,height:720}}),errors=[],report={physicalAndroid:false,worlds:[],snapshots:[],profiles:[]};
 page.on('pageerror',e=>errors.push(e.message));page.on('console',m=>{if(m.type()==='error')errors.push(m.text());});page.on('response',r=>{if(r.status()>=400)errors.push(`${r.status()} ${r.url()}`);});
-await page.goto('http://127.0.0.1:4173/');
+await page.goto(process.env.VROOM_URL || 'http://127.0.0.1:4173/');
 // Compare each location with the same effects enabled. Auto is allowed to
 // turn shading off at low display cadences and is exercised in the profiles below.
 await page.evaluate(async()=>{
@@ -22,7 +22,7 @@ for(let i=0;i<20;i++){
  await page.waitForTimeout(150);assert.notDeepEqual(await page.evaluate(()=>window.vroomQA.get().world.atmosphere.clouds.instanceMatrix.array.slice(0,16)),d.cloud);
  report.worlds.push({track:d.track,lighting:d.graphics.lighting,...d.graphics});
 }
-// Real ramp launch -> apex event -> photograph -> safe landing on three viewports.
+// Real ramp launch -> midair photograph over the gap -> safe landing on three viewports.
 for(const [width,height] of [[1280,720],[844,390],[390,844]]){
  await page.setViewportSize({width,height});await page.evaluate(()=>{const q=window.vroomQA;q.select(0,5);return q.start();});await page.waitForTimeout(500);
  await page.evaluate(()=>{const q=window.vroomQA,r=q.get().race;q.ready();q.warp(r.track.jumps[1].s-4);q.set({speed:31,padTime:0,lateral:0});});

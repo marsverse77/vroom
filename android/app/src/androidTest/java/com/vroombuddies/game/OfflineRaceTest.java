@@ -57,11 +57,11 @@ public class OfflineRaceTest {
         });
         waitFor("Math.abs(innerWidth-"+targetWidth+")<=1 && Math.abs(innerHeight-"+targetHeight+")<=1",10000);
     }
-    private void tapVisible(String selector) throws Exception {
+    private float[] visiblePoint(String selector, double across, double down) throws Exception {
         // Read the visible CSS position, then send a native screen tap. A DOM click()
         // or automatic scroll would also activate an offscreen button.
         String point = js("(()=>{const b=document.querySelector(" + JSONObject.quote(selector)
-            + ");if(!b)return null;const r=b.getBoundingClientRect(),x=r.x+r.width/2,y=r.y+r.height/2;"
+            + ");if(!b)return null;const r=b.getBoundingClientRect(),x=r.x+r.width*"+across+",y=r.y+r.height*"+down+";"
             + "if(r.width<=0||r.height<=0||r.left<0||r.top<0||r.right>innerWidth+1||r.bottom>innerHeight+1"
             + "||!b.contains(document.elementFromPoint(x,y)))return null;return [x/innerWidth,y/innerHeight]})()");
         assertNotEquals("Control must be visible and tappable: " + selector, "null", point);
@@ -74,6 +74,10 @@ public class OfflineRaceTest {
             screenPoint[0] = (float)(origin[0] + web.getPaddingLeft() + x*(web.getWidth()-web.getPaddingLeft()-web.getPaddingRight()));
             screenPoint[1] = (float)(origin[1] + web.getPaddingTop() + y*(web.getHeight()-web.getPaddingTop()-web.getPaddingBottom()));
         });
+        return screenPoint;
+    }
+    private void tapVisible(String selector) throws Exception {
+        float[] screenPoint = visiblePoint(selector, .5, .5);
         long down = SystemClock.uptimeMillis();
         for (int action : new int[]{MotionEvent.ACTION_DOWN, MotionEvent.ACTION_UP}) {
             MotionEvent event = MotionEvent.obtain(down, SystemClock.uptimeMillis(), action, screenPoint[0], screenPoint[1], 0);
@@ -127,6 +131,13 @@ public class OfflineRaceTest {
             waitForGameWindow(device);
             useShortLandscapeViewport();
             tapVisible(".go-button");screen("cars");
+            waitFor("window.vroomDiagnostics().audio.music==='garage'",30000);
+            double angle = Double.parseDouble(js("window.vroomDiagnostics().garageAngle"));
+            float[] from = visiblePoint(".garage-turntable", .4, .55);
+            float[] to = visiblePoint(".garage-turntable", .67, .55);
+            assertTrue("Native swipe on car turntable", device.swipe(Math.round(from[0]), Math.round(from[1]),
+                    Math.round(to[0]), Math.round(to[1]), 20));
+            waitFor("Math.abs(Math.sin((window.vroomDiagnostics().garageAngle-"+angle+")/2))>.12",5000);
             tapVisible(".garage-footer [data-action=paint]");screen("paint");
             tapVisible(".garage-footer [data-action=tracks]");screen("tracks");
             waitForGameWindow(device);
@@ -142,13 +153,16 @@ public class OfflineRaceTest {
             assertEquals("Selecting Galaxy should keep the list in place",listOffset,js("document.querySelector('.track-browser').scrollTop"));
             tapVisible("[data-action=race]");screen("race");
             assertEquals("true",js("window.vroomDiagnostics().track==='galaxy'"));
+            waitFor("window.vroomDiagnostics().audio.music==='galaxy' && window.vroomDiagnostics().audio.ambience",30000);
             waitFor("window.vroomDiagnostics().race.stars>0",90000);
             assertEquals("true",js("document.querySelector('#rank').textContent.endsWith('/8')"));
             assertEquals("true",js("document.querySelector('#speed').textContent > 0"));
             assertEquals("true",js("document.querySelectorAll('.wheel-half').length===2"));
             assertEquals("true",js("window.vroomDiagnostics().graphics.chunks<=8"));
             tapVisible("[data-action=pause]");waitFor("window.vroomDiagnostics().paused",10000);String frozen=js("window.vroomDiagnostics().race.time");Thread.sleep(300);assertEquals(frozen,js("window.vroomDiagnostics().race.time"));
+            waitFor("window.vroomDiagnostics().audio.music===null && !window.vroomDiagnostics().audio.ambience",10000);
             tapVisible("[data-action=resume]");waitFor("!window.vroomDiagnostics().paused",10000);
+            waitFor("window.vroomDiagnostics().audio.music==='galaxy' && window.vroomDiagnostics().audio.ambience",30000);
             js("window.vroomNativePause()");assertEquals("true",js("window.vroomDiagnostics().paused"));
             device.executeShellCommand("input keyevent KEYCODE_BACK");screen("home");
             assertEquals("true",js("Array.from(document.images).filter(i=>i.offsetWidth>0).every(i=>i.complete&&i.naturalWidth>0)"));

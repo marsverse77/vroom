@@ -1,4 +1,6 @@
 import * as THREE from 'three';
+import { planClimbs } from './climb-markers.js';
+import { makeLaunches, rampHeight } from './launches.js';
 import { routeFor } from './routes.js';
 import { routePassages, routeRelief } from './passages.js';
 import { MOMENTS } from './moments.js';
@@ -35,14 +37,38 @@ export function createTrack(theme, obstacleSeed = 0) {
     const f=mod(s,length)/length*count,i=Math.floor(f),a=frames[i],b=frames[(i+1)%count],mix=f-i;
     out.p.copy(a.p).lerp(b.p,mix);out.t.copy(a.t).lerp(b.t,mix).normalize();out.right.set(out.t.z,0,-out.t.x).normalize();out.angle=Math.atan2(out.t.x,out.t.z);return out;
   }
-  const pads=Array.from({length:Math.floor(length/300)},(_,i)=>({s:130+i*300,lane:(i%3-1)*3.4}));
-  const jumps=route.jumps.map((u,i)=>({s:u*length,power:[8.5,11,9.5,10][i%4],spin:i%2===1}));
-  const gaps=jumps.filter((_,i)=>i===1).map(p=>({start:p.s+8,end:p.s+21}));
+  const jumps=makeLaunches(theme,route.jumps,length,sample);
+  const gaps=jumps.map(ramp=>({start:ramp.s,end:ramp.gapEnd}));
+  // Keep boost paint and pickups on the ordinary deck, clear of warning chevrons and the gap.
+  const clearOfRamp=item=>jumps.every(r=>item.s<r.start-38||item.s>r.gapEnd+16);
+  const pads=Array.from({length:Math.floor(length/300)},(_,i)=>({s:130+i*300,lane:(i%3-1)*3.4})).filter(clearOfRamp);
+  const climbs=planClimbs(frames,length,jumps,pads);
+  function takeoffBetween(from,to,lateral) {
+    if(!Number.isFinite(lateral)||!Number.isFinite(from)||!Number.isFinite(to)||to<=from)return;
+    return jumps.find(r=>Math.abs(lateral)<=r.halfWidth&&to-from<=r.s-r.start&&crossed(from,to,r.s,length));
+  }
+  const lapDistance=s=>s>=0&&s<length?s:mod(s,length);
+  function rampAt(s,lateral) {
+    const along=lapDistance(s);
+    return jumps.find(r=>along>=r.start&&along<=r.s&&Math.abs(lateral)<=r.halfWidth);
+  }
+  function rampLiftAt(s,lateral) {
+    const r=rampAt(s,lateral);
+    return r?rampHeight(r,lapDistance(s)):0;
+  }
   const zones=route.zones.map((z,i)=>({start:z[0]*length,end:(route.zones[i+1]?.[0]??1)*length,name:z[1],surface:z[2],terrain:z[3],props:z[4]}));
-  const stars=Array.from({length:Math.floor(length/75)},(_,i)=>({s:65+i*75,lane:Math.sin(i*1.7)*4.8}));
+  const stars=Array.from({length:Math.floor(length/75)},(_,i)=>({s:65+i*75,lane:Math.sin(i*1.7)*4.8})).filter(clearOfRamp);
   const zone=s=>zones.find(z=>mod(s,length)>=z.start&&mod(s,length)<z.end)||zones[0];
   const isGap=s=>gaps.some(g=>mod(s,length)>g.start&&mod(s,length)<g.end);
-  const moments=MOMENTS[theme.id].map(([u,kind,name])=>({s:u*length+14,kind,name}));
+  const moments=MOMENTS[theme.id].map(([u,kind,name])=>{
+    const s=u*length+14;
+    const crossesFlight=jumps.some(r=>s>=r.start-12&&s<=r.gapEnd+60);
+    // Keep the snowy arch, basalt arch and timber bridge spanning their jumps:
+    // the outer lanes also need room for tall vehicles on a boosted trajectory.
+    const clearanceScale=crossesFlight?({icearch:1.65,basalt:1.32,covered:1.55}[kind]??1):1;
+    const clearanceWidth=crossesFlight&&kind==='icearch'?1.30:1;
+    return {s,kind,name,clearanceScale,clearanceWidth};
+  });
   const passages=routePassages(theme.id,length);
   const locationName=s=>{
     const position=mod(s,length);
@@ -50,6 +76,6 @@ export function createTrack(theme, obstacleSeed = 0) {
   };
   const obstacles = placeObstacles(theme, length, jumps, pads, stars, obstacleSeed);
   const guests=['station','moon','galaxy'].includes(theme.id)?[.16,.4,.73].map((u,index)=>({s:length*u,lane:index%2?3:-3,index})):[];
-  return {theme,curve,length,frames,sample,pads,jumps,stars,zones,gaps,moments,passages,obstacles,obstacleSeed,guests,zone,locationName,isGap};
+  return {theme,curve,length,frames,sample,pads,jumps,stars,zones,gaps,climbs,takeoffBetween,rampAt,rampLiftAt,moments,passages,obstacles,obstacleSeed,guests,zone,locationName,isGap};
 }
 export function crossed(from,to,target,length){return Math.floor((to-target)/length)>Math.floor((from-target)/length);}

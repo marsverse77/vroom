@@ -67,7 +67,7 @@ public final class GameActivity extends Activity {
     }
     @Override public void onWindowFocusChanged(boolean focused) { super.onWindowFocusChanged(focused); if (focused) immersive(); }
     @Override protected void onPause() { web.evaluateJavascript("window.vroomNativePause && window.vroomNativePause()", null); web.onPause(); super.onPause(); }
-    @Override protected void onResume() { super.onResume(); if (web != null) web.onResume(); }
+    @Override protected void onResume() { super.onResume(); if (web != null) { web.onResume(); web.evaluateJavascript("window.vroomNativeResume && window.vroomNativeResume()", null); } }
     private void goBackInGame() {
         if (web == null || isFinishing()) return;
         web.evaluateJavascript("window.vroomBack ? window.vroomBack() : false", result -> {
