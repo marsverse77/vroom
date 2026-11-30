@@ -85,23 +85,30 @@ public class OfflineRaceTest {
             }
         }
     }
-    private void acknowledgeFullscreenTutorial(UiDevice device) throws Exception {
-        // A fresh Android image opens its own focusable first-use bubble above
-        // fullscreen apps. Acknowledge the visible prompt just as a player would.
-        UiObject2 confirmation = device.wait(Until.findObject(By.res("android", "ok")), 5000);
-        if (confirmation != null) {
-            confirmation.click();
-            assertTrue("Android fullscreen prompt should close",
-                device.wait(Until.gone(By.res("android", "ok")), 5000));
-        }
+    private void waitForGameWindow(UiDevice device) throws Exception {
         AtomicBoolean focused = new AtomicBoolean();
-        long deadline = SystemClock.uptimeMillis() + 10000;
+        long deadline = SystemClock.uptimeMillis() + 30000;
         do {
+            // The Google APIs emulator can leave a Pixel Launcher ANR over the
+            // newly installed game during boot. Only dismiss a launcher failure.
+            UiObject2 closeLauncher = device.findObject(By.res("android", "aerr_close"));
+            if (closeLauncher != null && (device.hasObject(By.textContains("Pixel Launcher"))
+                    || device.hasObject(By.textContains("com.google.android.apps.nexuslauncher")))) {
+                closeLauncher.click();
+                continue;
+            }
+            UiObject2 fullscreenPrompt = device.findObject(By.res("android", "ok"));
+            if (fullscreenPrompt != null) {
+                fullscreenPrompt.click();
+                device.wait(Until.gone(By.res("android", "ok")), 5000);
+                continue;
+            }
             InstrumentationRegistry.getInstrumentation().runOnMainSync(() -> focused.set(web.hasWindowFocus()));
             if (focused.get()) return;
-            SystemClock.sleep(100);
+            SystemClock.sleep(200);
         } while (SystemClock.uptimeMillis() < deadline);
-        fail("Game window did not receive focus after the Android fullscreen prompt");
+        fail("Game window did not receive focus. " + device.executeShellCommand(
+                "dumpsys window | grep -E 'mCurrentFocus|mFocusedApp|Application Not Responding'"));
     }
     @Test public void offlineGameCanStartRacePauseAndReturnHome() throws Exception {
         UiDevice device = UiDevice.getInstance(InstrumentationRegistry.getInstrumentation());
@@ -109,11 +116,12 @@ public class OfflineRaceTest {
             scenario.onActivity(activity -> web=(WebView)((ViewGroup)activity.findViewById(android.R.id.content)).getChildAt(0));
             screen("home"); assertEquals("true",js("!!document.querySelector('canvas').getContext('webgl2')"));
             assertEquals("\"undefined\"",js("typeof window.vroomQA"));
-            acknowledgeFullscreenTutorial(device);
+            waitForGameWindow(device);
             useShortLandscapeViewport();
             tapVisible(".go-button");screen("cars");
             tapVisible(".garage-footer [data-action=paint]");screen("paint");
             tapVisible(".garage-footer [data-action=tracks]");screen("tracks");
+            waitForGameWindow(device);
             assertTrue("Android should send Back", device.pressBack());
             screen("paint");
             tapVisible(".garage-footer [data-action=tracks]");screen("tracks");
