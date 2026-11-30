@@ -23,13 +23,16 @@ export function bindGarageTurntable(surface, initialAngle, rotate) {
     surface.setPointerCapture(pointer);
     surface.classList.add('turning');
   });
-  surface.addEventListener('pointermove', event => {
-    if (pointer !== event.pointerId) return;
+  function move(event) {
+    if (pointer !== event.pointerId || event.clientX === previousX) return;
     setAngle(angle + (event.clientX - previousX) * radiansPerPixel);
     previousX = event.clientX;
-  });
+  }
+  surface.addEventListener('pointermove', move);
   function release(event) {
     if (pointer !== event.pointerId) return;
+    // A busy WebView can coalesce the last move into the lift event.
+    if (event.type === 'pointerup') move(event);
     pointer = null;
     surface.classList.remove('turning');
     if (surface.hasPointerCapture(event.pointerId)) surface.releasePointerCapture(event.pointerId);

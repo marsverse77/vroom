@@ -105,6 +105,20 @@ public class OfflineRaceTest {
             }
         }
     }
+    private void swipeGarage(float[] from, float[] to) {
+        long down = SystemClock.uptimeMillis();
+        int steps = 16;
+        for (int step = 0; step <= steps; step++) {
+            float fraction = (float) step / steps;
+            int action = step == 0 ? MotionEvent.ACTION_DOWN : step == steps ? MotionEvent.ACTION_UP : MotionEvent.ACTION_MOVE;
+            MotionEvent event = MotionEvent.obtain(down, SystemClock.uptimeMillis(), action,
+                    from[0] + fraction*(to[0]-from[0]), from[1] + fraction*(to[1]-from[1]), 0);
+            event.setSource(InputDevice.SOURCE_TOUCHSCREEN);
+            try { InstrumentationRegistry.getInstrumentation().sendPointerSync(event); }
+            finally { event.recycle(); }
+            if (step < steps) SystemClock.sleep(16);
+        }
+    }
     private void dismissBootDialog(UiObject2 button) {
         try {
             button.click();
@@ -148,11 +162,11 @@ public class OfflineRaceTest {
             useShortLandscapeViewport();
             tapVisible(".go-button");screen("cars");
             waitFor("window.vroomDiagnostics().audio.music==='garage'",30000);
+            waitForGameWindow(device);
             double angle = Double.parseDouble(js("window.vroomDiagnostics().garageAngle"));
             float[] from = visiblePoint(".garage-turntable", .4, .55);
             float[] to = visiblePoint(".garage-turntable", .67, .55);
-            assertTrue("Native swipe on car turntable", device.swipe(Math.round(from[0]), Math.round(from[1]),
-                    Math.round(to[0]), Math.round(to[1]), 20));
+            swipeGarage(from, to);
             waitFor("Math.abs(Math.sin((window.vroomDiagnostics().garageAngle-"+angle+")/2))>.12",5000);
             tapVisible(".garage-footer [data-action=paint]");screen("paint");
             tapVisible(".garage-footer [data-action=tracks]");screen("tracks");

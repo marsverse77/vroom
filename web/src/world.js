@@ -28,7 +28,7 @@ export class World {
   this.sun=new T.DirectionalLight('#fff2da',2.3);this.sun.position.set(-30,70,30);this.sun.castShadow=true;this.sun.shadow.mapSize.set(1024,1024);Object.assign(this.sun.shadow.camera,{left:-42,right:42,top:42,bottom:-42,near:1,far:180});this.sun.shadow.bias=-.0003;this.sun.shadow.normalBias=.04;this.scene.add(this.sun,this.sun.target);
   this.root=new T.Group();this.scene.add(this.root);this.chunks=new Map();this.propCache=new Map();this.quality=1.15;this.preset='auto';this.mode='garage';this.samples=[];this.metrics={fps:0,frameMs:0,drawCalls:0,triangles:0,chunks:0,pixelRatio:1};this.frame={p:new T.Vector3(),t:new T.Vector3(),right:new T.Vector3()};this.cameraFrame={p:new T.Vector3(),t:new T.Vector3(),right:new T.Vector3()};this.lookFrame={p:new T.Vector3(),t:new T.Vector3(),right:new T.Vector3()};this.effectFrame={p:new T.Vector3(),t:new T.Vector3(),right:new T.Vector3()};this.trailVertices=Array.from({length:4},()=>new T.Vector3());this.look=new T.Vector3();this.camTarget=new T.Vector3();this.lastChunk=-1;this.post=null;this.ao=false;this.cinema=0;this.decal=0;this.photoTime=0;this.paused=false;this.pauseRendered=false;this.effectsBudget=true;this.sunOffset=new T.Vector3(-48,65,25);this.focusPoint=new T.Vector3();
   this.chaseAnchor=new T.Vector3();this.cameraTravel=new T.Vector3();
-  this.textureCache=new Map();this.textureLoads=new Set();this.garageTexture=new T.TextureLoader().load('./art/garage.webp');this.garageTexture.colorSpace=T.SRGBColorSpace;
+  this.textureCache=new Map();this.textureLoads=new Set();this.garageTexture=new T.TextureLoader().load('./art/garage.webp',()=>{this.pickerDrawn=false;});this.garageTexture.colorSpace=T.SRGBColorSpace;
   this.resize();
  }
  texture(path){
@@ -36,7 +36,7 @@ export class World {
   let resolve;
   const ready=new Promise(done=>{resolve=done;});
   this.textureLoads.add(ready);
-  const loaded=()=>{this.textureLoads.delete(ready);resolve();};
+  const loaded=()=>{this.textureLoads.delete(ready);this.pickerDrawn=false;resolve();};
   const texture=new T.TextureLoader().load(path,loaded,undefined,loaded);
   texture.colorSpace=T.SRGBColorSpace;texture.wrapS=texture.wrapT=T.RepeatWrapping;
   texture.anisotropy=Math.min(4,this.renderer.capabilities.getMaxAnisotropy());
@@ -94,9 +94,10 @@ export class World {
    const shade=new T.Mesh(new T.PlaneGeometry(3.8,5.9),new T.MeshBasicMaterial({map:this.podiumShade,transparent:true,depthWrite:false}));
    shade.rotation.set(-Math.PI/2,0,-.48);shade.position.y=.01;this.root.add(shade);this.garageObjects.push(shade);
   }
-  this.player=makeCar(def,paint);applyDecal(this.player,this.decal);this.root.add(this.player);this.frameGarage();
+  this.player=makeCar(def,paint);this.pickerDecal=applyDecal(this.player,this.decal);this.root.add(this.player);this.frameGarage();
  }
  frameGarage(){
+  this.pickerDrawn=false;
   const aspect=this.camera.aspect, podium=this.garageStage==='podium', close=this.garageStage==='picker'||podium;
   const baseFov=close?35:56;
   this.camera.fov=Math.max(baseFov,2*Math.atan(Math.tan(baseFov*Math.PI/360)*.98/aspect)*180/Math.PI);
@@ -621,6 +622,13 @@ export class World {
  }
  render(dt){
   if(this.paused&&this.pauseRendered)return;
+  // The parked car only changes when the player turns it or an asset arrives.
+  // Keep the compositor available for swipes on software-rendered WebViews.
+  if(this.mode==='garage' && this.garageStage==='picker'){
+    const angle=this.player.rotation.y, decalVersion=this.pickerDecal?.version??0;
+    if(this.pickerDrawn && angle===this.drawnAngle && decalVersion===this.drawnDecal)return;
+    this.pickerDrawn=true;this.drawnAngle=angle;this.drawnDecal=decalVersion;
+  }
   this.renderer.info.reset();const effects=!!(this.post&&this.preset!=='eco'&&this.effectsBudget),ao=effects&&this.ao&&this.autoShade!==false&&this.mode==='race';
   if(effects){this.ssao.enabled=ao;this.bloom.enabled=true;this.bloom.strength=this.mode==='race'&&this.lighting?.glow? .3:.14;this.focus.enabled=this.mode==='race'&&(this.paused||this.photoTime>0)&&!this.reduced;this.sceneTarget.resolveDepthBuffer=ao||this.focus.enabled;if(this.focus.enabled){this.camera.updateMatrixWorld();this.focusPoint.copy(this.player.position).applyMatrix4(this.camera.matrixWorldInverse);this.focus.focus=-this.focusPoint.z;}this.post.render();}else this.renderer.render(this.scene,this.camera);
   this.pauseRendered=this.paused;const info=this.renderer.info;this.metrics={fps:Math.round(1/Math.max(.001,dt)),frameMs:+(dt*1000).toFixed(2),drawCalls:info.render.calls,triangles:info.render.triangles,chunks:this.chunks.size,pixelRatio:this.renderer.getPixelRatio(),geometries:info.memory.geometries,textures:info.memory.textures,ssao:ao,bloom:effects,dof:effects&&this.focus.enabled,msaa:effects?this.postSamples:this.canvasMSAA,lighting:this.mode==='race'?this.lighting.name:'Garage',shadowMap:this.renderer.shadowMap.enabled?1024:0};
