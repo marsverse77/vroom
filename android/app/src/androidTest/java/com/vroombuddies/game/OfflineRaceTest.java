@@ -1,25 +1,25 @@
 package com.vroombuddies.game;
 
-import android.os.ParcelFileDescriptor;
 import android.os.SystemClock;
 import android.view.InputDevice;
-import android.view.KeyEvent;
 import android.view.MotionEvent;
 import android.view.ViewGroup;
 import android.webkit.WebView;
 import androidx.test.core.app.ActivityScenario;
 import androidx.test.ext.junit.runners.AndroidJUnit4;
 import androidx.test.platform.app.InstrumentationRegistry;
+import androidx.test.uiautomator.By;
+import androidx.test.uiautomator.UiDevice;
+import androidx.test.uiautomator.UiObject2;
+import androidx.test.uiautomator.Until;
 import org.json.JSONArray;
 import org.json.JSONObject;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 import static org.junit.Assert.*;
-import java.io.BufferedReader;
-import java.io.InputStreamReader;
-import java.nio.charset.StandardCharsets;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicReference;
 
 /** Runs against the offline, packaged release assets in an Android WebView. */
@@ -85,38 +85,36 @@ public class OfflineRaceTest {
             }
         }
     }
-    private String immersiveTutorialSetting(String operation) throws Exception {
-        ParcelFileDescriptor result=InstrumentationRegistry.getInstrumentation().getUiAutomation()
-            .executeShellCommand("settings "+operation);
-        try(BufferedReader output=new BufferedReader(new InputStreamReader(
-            new ParcelFileDescriptor.AutoCloseInputStream(result),StandardCharsets.UTF_8))){
-            return output.readLine();
+    private void acknowledgeFullscreenTutorial(UiDevice device) throws Exception {
+        // A fresh Android image opens its own focusable first-use bubble above
+        // fullscreen apps. Acknowledge the visible prompt just as a player would.
+        UiObject2 confirmation = device.wait(Until.findObject(By.res("android", "ok")), 5000);
+        if (confirmation != null) {
+            confirmation.click();
+            assertTrue("Android fullscreen prompt should close",
+                device.wait(Until.gone(By.res("android", "ok")), 5000));
         }
+        AtomicBoolean focused = new AtomicBoolean();
+        long deadline = SystemClock.uptimeMillis() + 10000;
+        do {
+            InstrumentationRegistry.getInstrumentation().runOnMainSync(() -> focused.set(web.hasWindowFocus()));
+            if (focused.get()) return;
+            SystemClock.sleep(100);
+        } while (SystemClock.uptimeMillis() < deadline);
+        fail("Game window did not receive focus after the Android fullscreen prompt");
     }
     @Test public void offlineGameCanStartRacePauseAndReturnHome() throws Exception {
-        // Fresh emulators display a system tutorial whose window intercepts the
-        // first Back key even while underlying game controls respond to taps.
-        boolean firstLaunch="null".equals(immersiveTutorialSetting("get secure immersive_mode_confirmations"));
-        try {
-            if(firstLaunch) {
-                immersiveTutorialSetting("put secure immersive_mode_confirmations confirmed");
-                assertEquals("confirmed",immersiveTutorialSetting("get secure immersive_mode_confirmations"));
-            }
-            runOfflineRaceFlow();
-        } finally {
-            if(firstLaunch) immersiveTutorialSetting("delete secure immersive_mode_confirmations");
-        }
-    }
-    private void runOfflineRaceFlow() throws Exception {
+        UiDevice device = UiDevice.getInstance(InstrumentationRegistry.getInstrumentation());
         try(ActivityScenario<GameActivity> scenario=ActivityScenario.launch(GameActivity.class)){
             scenario.onActivity(activity -> web=(WebView)((ViewGroup)activity.findViewById(android.R.id.content)).getChildAt(0));
             screen("home"); assertEquals("true",js("!!document.querySelector('canvas').getContext('webgl2')"));
             assertEquals("\"undefined\"",js("typeof window.vroomQA"));
+            acknowledgeFullscreenTutorial(device);
             useShortLandscapeViewport();
             tapVisible(".go-button");screen("cars");
             tapVisible(".garage-footer [data-action=paint]");screen("paint");
             tapVisible(".garage-footer [data-action=tracks]");screen("tracks");
-            InstrumentationRegistry.getInstrumentation().sendKeyDownUpSync(KeyEvent.KEYCODE_BACK);
+            assertTrue("Android should send Back", device.pressBack());
             screen("paint");
             tapVisible(".garage-footer [data-action=tracks]");screen("tracks");
             String listOffset = js("(()=>{const l=document.querySelector('.track-browser');l.scrollTop=l.scrollHeight;return l.scrollTop})()");
@@ -134,7 +132,7 @@ public class OfflineRaceTest {
             tapVisible("[data-action=pause]");waitFor("window.vroomDiagnostics().paused",10000);String frozen=js("window.vroomDiagnostics().race.time");Thread.sleep(300);assertEquals(frozen,js("window.vroomDiagnostics().race.time"));
             tapVisible("[data-action=resume]");waitFor("!window.vroomDiagnostics().paused",10000);
             js("window.vroomNativePause()");assertEquals("true",js("window.vroomDiagnostics().paused"));
-            InstrumentationRegistry.getInstrumentation().sendKeyDownUpSync(KeyEvent.KEYCODE_BACK);screen("home");
+            assertTrue("Android should send Back", device.pressBack());screen("home");
             assertEquals("true",js("Array.from(document.images).filter(i=>i.offsetWidth>0).every(i=>i.complete&&i.naturalWidth>0)"));
         }
     }
