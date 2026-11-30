@@ -6,6 +6,7 @@ import android.os.Build;
 import android.window.OnBackInvokedCallback;
 import android.window.OnBackInvokedDispatcher;
 import android.graphics.Color;
+import android.view.KeyEvent;
 import android.view.View;
 import android.view.WindowInsets;
 import android.view.WindowInsetsController;
@@ -73,6 +74,13 @@ public final class GameActivity extends Activity {
         web.evaluateJavascript("window.vroomBack ? window.vroomBack() : false", result -> {
             if ("false".equals(result)) finish();
         });
+    }
+    // Handle physical Back before WebView forwards keys to its renderer.
+    // Gesture navigation still arrives through the platform callback above.
+    @Override public boolean dispatchKeyEvent(KeyEvent event) {
+        if (event.getKeyCode() != KeyEvent.KEYCODE_BACK) return super.dispatchKeyEvent(event);
+        if (event.getAction() == KeyEvent.ACTION_UP && !event.isCanceled()) goBackInGame();
+        return true;
     }
     @Override public void onBackPressed() { goBackInGame(); }
     @Override protected void onDestroy() {

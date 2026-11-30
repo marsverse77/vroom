@@ -2,6 +2,7 @@ package com.vroombuddies.game;
 
 import android.os.SystemClock;
 import android.view.InputDevice;
+import android.view.KeyEvent;
 import android.view.MotionEvent;
 import android.view.ViewGroup;
 import android.webkit.WebView;
@@ -158,7 +159,7 @@ public class OfflineRaceTest {
             waitForGameWindow(device);
             // Exercise the system key and assert the actual destination. A WebView
             // screen change does not always emit UiDevice.pressBack's window event.
-            device.executeShellCommand("input keyevent KEYCODE_BACK");
+            InstrumentationRegistry.getInstrumentation().sendKeyDownUpSync(KeyEvent.KEYCODE_BACK);
             screen("paint");
             tapVisible(".garage-footer [data-action=tracks]");screen("tracks");
             String listOffset = js("(()=>{const l=document.querySelector('.track-browser');l.scrollTop=l.scrollHeight;return l.scrollTop})()");
@@ -179,7 +180,7 @@ public class OfflineRaceTest {
             tapVisible("[data-action=resume]");waitFor("!window.vroomDiagnostics().paused",10000);
             waitFor("window.vroomDiagnostics().audio.music==='galaxy' && window.vroomDiagnostics().audio.ambience",30000);
             js("window.vroomNativePause()");assertEquals("true",js("window.vroomDiagnostics().paused"));
-            device.executeShellCommand("input keyevent KEYCODE_BACK");screen("home");
+            InstrumentationRegistry.getInstrumentation().sendKeyDownUpSync(KeyEvent.KEYCODE_BACK);screen("home");
             assertEquals("true",js("Array.from(document.images).filter(i=>i.offsetWidth>0).every(i=>i.complete&&i.naturalWidth>0)"));
         }
     }
